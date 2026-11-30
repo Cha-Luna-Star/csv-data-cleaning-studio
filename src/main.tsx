@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
 import {cleanData,demo,exportCSV,maxBytes,parseCSV,profileData,transform} from './data'
 import type {Audit,Dataset,Options,Transform} from './data'
+import GroupSummary from './GroupSummary'
 import './style.css'
 
 const initialOptions: Options = {trim:true,headers:true,deduplicate:false,dropEmpty:false}
@@ -157,7 +158,7 @@ function App() {
             <div className="tool-divider"><h2><ListChecks size={19}/> Column transforms</h2><TransformForm data={working} onApply={apply}/></div>
             <button className="reset" disabled={!audit.length} onClick={()=>{setWorking(source.data);setAudit([]);setError('');setStatus('Restored the original data.');setVersion(value=>value+1)}}><RotateCcw size={15}/> Reset changes</button>
           </aside>
-          <DataPreview key={version} data={working} original={source.data} audit={audit}/>
+          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working}/></div>
         </div>
       </section>
     </main>

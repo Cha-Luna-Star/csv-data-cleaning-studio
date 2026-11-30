@@ -18,7 +18,8 @@ Open the local URL Vite prints. Use `npm.cmd test` for the data engine tests and
 1. Load the café demo and inspect the row counts and column profile.
 2. Enable duplicate and blank row removal, then apply cleaning. The demo goes from 12 data rows to 10.
 3. Select **Multiply two columns**, choose `units_sold` and `unit_price`, and name the new column `revenue`. A missing quantity or price leaves revenue blank.
-4. Compare the working copy with the original, open the audit log, and export the result.
+4. In **Group summary**, group by product and choose **Sum** on the revenue column to compare product totals. Missing or nonnumeric values are excluded and counted separately.
+5. Compare the working copy with the original, open the audit log, and export the result.
 
 Uploads are UTF-8, comma-separated files with a header row and a consistent column count, up to 5 MB, 25,000 rows, and 100 columns. The parser handles quoted fields, commas inside quotes, and escaped quotes. Cleaning and transforms run on a working copy in browser memory. Refreshing clears the session. No server receives the file.
 

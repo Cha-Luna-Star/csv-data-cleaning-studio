@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parseCSV,profileData,cleanData,transform,exportCSV,demo} from '../src/data.ts'
+import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize} from '../src/data.ts'
 
 test('parses BOM, escaped quotes, CRLF, and embedded newlines', () => {
   const data = parseCSV('\uFEFFName,Notes\r\nLatte,"a ""quote"",\nb"\r\n')
@@ -31,4 +31,10 @@ test('protects formula-like values while preserving signed numbers', () => {
   const data = parseCSV('a,b\n=1+1,-20')
   assert.deepEqual(parseCSV(exportCSV(data)).rows,[["'=1+1",'-20']])
   assert.deepEqual(parseCSV(exportCSV(data,false)),data)
+})
+test('groups counts, totals and averages, and reports excluded rows', () => {
+  const data = parseCSV('product,revenue\nLatte,10\nLatte,30\nLatte,\nCake,15\nCake,text\nTea,\n,7')
+  assert.deepEqual(summarize(data,0,'count',1).groups.map(item=>item.value),[3,2,1,1])
+  assert.deepEqual(summarize(data,0,'sum',1),{groups:[{key:'Latte',value:40},{key:'Cake',value:15},{key:'',value:7},{key:'Tea',value:null}],skipped:3})
+  assert.equal(summarize(data,0,'average',1).groups[0].value,20)
 })

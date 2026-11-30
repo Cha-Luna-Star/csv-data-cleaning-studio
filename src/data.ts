@@ -182,3 +182,42 @@ export const demo = ` Sale Date , Product ,Category, Units Sold , Unit Price ,Pa
 2026-09-06,Croissant,Pastry,05,85,Card
 2026-09-07,"Cookie, chocolate",Pastry,2,55,Cash
 2026-09-07,Iced Latte,Coffee,3,115,Card`
+
+export type SummaryOperation = 'count' | 'sum' | 'average'
+
+export function summarize(data: Dataset, groupColumn: number, operation: SummaryOperation, valueColumn: number) {
+  const grouped = new Map<string, {count: number; valid: number; total: number}>()
+  let skipped = 0
+  for (const row of data.rows) {
+    const key = row[groupColumn].trim() ? row[groupColumn] : ''
+    let item = grouped.get(key)
+    if (!item) {
+      item = {count:0,valid:0,total:0}
+      grouped.set(key,item)
+    }
+    item.count++
+    if (operation === 'count') continue
+    const numeric = readNumber(row[valueColumn])
+    if (numeric === null) {
+      skipped++
+      continue
+    }
+    item.valid++
+    item.total += numeric
+  }
+
+  const groups = Array.from(grouped, ([key,item]) => ({
+    key,
+    value: operation === 'count' ? item.count
+      : !item.valid || !Number.isFinite(item.total) ? null
+      : operation === 'sum' ? item.total
+      : item.total / item.valid,
+  }))
+  groups.sort((a,b)=>{
+    if (a.value === b.value) return a.key.localeCompare(b.key)
+    if (a.value === null) return 1
+    if (b.value === null) return -1
+    return b.value - a.value
+  })
+  return {groups,skipped}
+}
