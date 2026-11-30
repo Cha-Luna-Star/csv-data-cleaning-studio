@@ -104,3 +104,5 @@ footer{border-top:1px solid var(--line);background:white;color:var(--muted);font
 .summary-track span{display:block;height:100%;background:#3a937d;border-radius:3px}
 .summary-track .negative{background:#ac6046}
 .show-groups{margin:12px 16px}
+.history-actions{display:flex;gap:8px;margin-top:14px}
+.history-actions .button{flex:1}

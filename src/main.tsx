@@ -1,9 +1,10 @@
 import { StrictMode, useMemo, useRef, useState } from 'react'
 import {createRoot} from 'react-dom/client'
-import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
+import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, Undo2, Redo2, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
 import {cleanData,demo,exportCSV,maxBytes,parseCSV,profileData,transform} from './data'
 import type {Audit,Dataset,Options,Transform} from './data'
 import GroupSummary from './GroupSummary'
+import { recordChange, redoChange, startHistory, undoChange } from './history'
 import './style.css'
 
 const initialOptions: Options = {trim:true,headers:true,deduplicate:false,dropEmpty:false}
@@ -76,8 +77,8 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
 
 function App() {
   const [source,setSource]=useState(demoSource)
-  const [working,setWorking]=useState(demoSource.data)
-  const [audit,setAudit]=useState<Audit[]>([])
+  const [history,setHistory]=useState(()=>startHistory(demoSource.data))
+  const {data:working,audit}=history.current
   const [options,setOptions]=useState(initialOptions)
   const [spreadsheet,setSpreadsheet]=useState(true)
   const [error,setError]=useState('')
@@ -96,7 +97,7 @@ function App() {
   ] as const
 
   function load(next: typeof demoSource) {
-    setSource(next);setWorking(next.data);setOptions(initialOptions);setAudit([]);setError('')
+    setSource(next);setHistory(startHistory(next.data));setOptions(initialOptions);setError('')
     setVersion(value=>value+1);setStatus('Loaded ' + next.name + '.')
   }
 
@@ -116,13 +117,13 @@ function App() {
 
   function clean() {
     const result=cleanData(working,options)
-    setWorking(result.data);setAudit([...audit,...result.audit]);setError('')
+    setHistory(previous=>recordChange(previous,{data:result.data,audit:[...audit,...result.audit]}));setError('')
     setStatus('Cleaning complete. Review the working copy and audit log.')
   }
   function apply(change: Transform) {
     try {
       const result=transform(working,change)
-      setWorking(result.data);setAudit([...audit,result.audit]);setError('');setStatus(result.audit.operation + ' applied.')
+      setHistory(previous=>recordChange(previous,{data:result.data,audit:[...audit,result.audit]}));setError('');setStatus(result.audit.operation + ' applied.')
     } catch (issue) {
       setStatus('');setError((issue as Error).message)
     }
@@ -156,7 +157,11 @@ function App() {
             <div className="rules">{cleaningOptions.map(rule=><label key={rule.key}><input type="checkbox" checked={options[rule.key]} onChange={event=>setOptions({...options,[rule.key]:event.target.checked})}/><span>{rule.label}<small>{rule.note}</small></span></label>)}</div>
             <button className="button primary wide" disabled={!Object.values(options).some(Boolean)} onClick={clean}>Apply cleaning</button>
             <div className="tool-divider"><h2><ListChecks size={19}/> Column transforms</h2><TransformForm data={working} onApply={apply}/></div>
-            <button className="reset" disabled={!audit.length} onClick={()=>{setWorking(source.data);setAudit([]);setError('');setStatus('Restored the original data.');setVersion(value=>value+1)}}><RotateCcw size={15}/> Reset changes</button>
+            <div className="history-actions" role="group" aria-label="Change history">
+              <button className="button outline" disabled={!history.past.length} onClick={()=>{setHistory(undoChange);setError('');setStatus('Undid the last change.')}}><Undo2 size={16}/> Undo</button>
+              <button className="button outline" disabled={!history.future.length} onClick={()=>{setHistory(redoChange);setError('');setStatus('Redid the last change.')}}><Redo2 size={16}/> Redo</button>
+            </div>
+            <button className="reset" disabled={!audit.length} onClick={()=>{setHistory(previous=>recordChange(previous,{data:source.data,audit:[]}));setError('');setStatus('Restored the original data.')}}><RotateCcw size={15}/> Reset changes</button>
           </aside>
           <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working}/></div>
         </div>

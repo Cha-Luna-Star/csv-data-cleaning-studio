@@ -24,3 +24,5 @@ Open the local URL Vite prints. Use `npm.cmd test` for the data engine tests and
 Uploads are UTF-8, comma-separated files with a header row and a consistent column count, up to 5 MB, 25,000 rows, and 100 columns. The parser handles quoted fields, commas inside quotes, and escaped quotes. Cleaning and transforms run on a working copy in browser memory. Refreshing clears the session. No server receives the file.
 
 Spreadsheet-safe export is on by default. It prefixes formula-like text with an apostrophe to keep it as text when opened in spreadsheet software. Turn it off only if you need the exact working cell values for another tool.
+
+Undo and redo restore both the working data and its audit log. The studio keeps the last 10 changes in memory, including a reset to the original data. Loading another file starts a fresh history.
