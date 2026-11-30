@@ -59,18 +59,24 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [column,setColumn]=useState(0)
   const [right,setRight]=useState(0)
   const [name,setName]=useState('')
+  const [replacement,setReplacement]=useState('')
+  const [casing,setCasing]=useState<'lower'|'upper'>('lower')
   const needsName = kind === 'rename' || kind === 'multiply'
   return <form className="transform-form" onSubmit={event=>{
     event.preventDefault()
     const selected = Math.min(column,data.headers.length-1)
     if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
     else if (kind === 'rename') onApply({kind,column:selected,name})
+    else if (kind === 'fill') onApply({kind,column:selected,replacement})
+    else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="multiply">Multiply two columns</option></select></label>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
     <ColumnPicker label={kind === 'multiply' ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
     {kind === 'multiply' && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
     {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'fill' && <label>Replacement value<input required value={replacement} onChange={event=>setReplacement(event.target.value)}/></label>}
+    {kind === 'case' && <label>Text case<select value={casing} onChange={event=>setCasing(event.target.value === 'upper' ? 'upper' : 'lower')}><option value="lower">Lowercase</option><option value="upper">Uppercase</option></select></label>}
     {kind === 'number' && <p className="helper">Converts plain numbers and removes leading zeros. Leave identifier columns as text.</p>}
     <button className="button outline" type="submit"><SlidersHorizontal size={16}/> Apply transform</button>
   </form>

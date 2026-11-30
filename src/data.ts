@@ -115,6 +115,8 @@ export type Transform =
   | {kind:'rename'; column:number; name:string}
   | {kind:'remove' | 'number'; column:number}
   | {kind:'multiply'; column:number; right:number; name:string}
+  | {kind:'fill'; column:number; replacement:string}
+  | {kind:'case'; column:number; casing:'lower' | 'upper'}
 
 function readNumber(value: string) {
   const text = value.trim()
@@ -149,6 +151,21 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
       return [...row,String(Number((left * right).toPrecision(15)))]
     })
     return {data:{headers:[...headers,change.name.trim()],rows:next},audit:{operation:'Calculate ' + change.name.trim(),affected:next.filter(row => row.at(-1) !== '').length}}
+  }
+  if (change.kind === 'fill' || change.kind === 'case') {
+    if (change.kind === 'fill' && !change.replacement.trim()) throw Error('Enter a nonblank replacement.')
+    let affected = 0
+    const next = rows.map(row => {
+      const cell = row[change.column]
+      const value = change.kind === 'fill'
+        ? cell.trim() ? cell : change.replacement
+        : change.casing === 'lower' ? cell.toLowerCase() : cell.toUpperCase()
+      if (value === cell) return row
+      affected++
+      return row.map((entry,i) => i === change.column ? value : entry)
+    })
+    const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
+    return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
   }
   let affected = 0
   const next = rows.map((row,i) => row.map((cell,j) => {
