@@ -221,3 +221,33 @@ export function summarize(data: Dataset, groupColumn: number, operation: Summary
   })
   return {groups,skipped}
 }
+export type FilterOperation = 'equals' | 'contains' | 'blank' | 'filled' | 'greater' | 'less'
+export type RowFilter = {column: number; operation: FilterOperation; value: string}
+
+export function filterRows(data: Dataset, rule: RowFilter): {data: Dataset; audit: Audit} {
+  const header = data.headers[rule.column]
+  if (header === undefined) throw Error('Select a column.')
+  const input = rule.value.trim()
+  const numeric = rule.operation === 'greater' || rule.operation === 'less'
+  const threshold = numeric ? readNumber(input) : null
+  if (numeric && threshold === null) throw Error('Enter a plain number for the filter.')
+  if ((rule.operation === 'equals' || rule.operation === 'contains') && !input) throw Error('Enter a match value or choose Is blank.')
+  const text = input.toLowerCase()
+  const rows = data.rows.filter(row=>{
+    const cell = row[rule.column].trim()
+    switch(rule.operation) {
+      case 'equals': return cell.toLowerCase() === text
+      case 'contains': return cell.toLowerCase().includes(text)
+      case 'blank': return cell === ''
+      case 'filled': return cell !== ''
+      case 'greater':
+      case 'less': {
+        const value = readNumber(cell)
+        return threshold !== null && value !== null && (rule.operation === 'greater' ? value > threshold : value < threshold)
+      }
+    }
+  })
+  const conditions: Record<FilterOperation,string> = {equals:'equals',contains:'contains',blank:'is blank',filled:'is not blank',greater:'is greater than',less:'is less than'}
+  const criterion = rule.operation === 'blank' || rule.operation === 'filled' ? '' : ' ' + input
+  return {data:{headers:data.headers,rows},audit:{operation:'Keep rows where ' + (header || 'column ' + (rule.column + 1)) + ' ' + conditions[rule.operation] + criterion,affected:data.rows.length - rows.length}}
+}

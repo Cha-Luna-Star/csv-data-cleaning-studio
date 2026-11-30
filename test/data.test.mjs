@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize} from '../src/data.ts'
+import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize,filterRows} from '../src/data.ts'
 
 test('parses BOM, escaped quotes, CRLF, and embedded newlines', () => {
   const data = parseCSV('\uFEFFName,Notes\r\nLatte,"a ""quote"",\nb"\r\n')
@@ -37,4 +37,13 @@ test('groups counts, totals and averages, and reports excluded rows', () => {
   assert.deepEqual(summarize(data,0,'count',1).groups.map(item=>item.value),[3,2,1,1])
   assert.deepEqual(summarize(data,0,'sum',1),{groups:[{key:'Latte',value:40},{key:'Cake',value:15},{key:'',value:7},{key:'Tea',value:null}],skipped:3})
   assert.equal(summarize(data,0,'average',1).groups[0].value,20)
+})
+test('filters case-insensitive text, blank cells, and numeric thresholds', () => {
+  const data = parseCSV('product,qty\n Latte ,2\niced latte,04\nTea,\nCake,unknown')
+  assert.equal(filterRows(data,{column:0,operation:'contains',value:'LATTE'}).data.rows.length,2)
+  assert.equal(filterRows(data,{column:0,operation:'equals',value:'latte'}).audit.affected,3)
+  assert.deepEqual(filterRows(data,{column:1,operation:'blank',value:''}).data.rows,[['Tea','']])
+  assert.deepEqual(filterRows(data,{column:1,operation:'greater',value:'2'}).data.rows,[['iced latte','04']])
+  assert.throws(()=>filterRows(data,{column:1,operation:'less',value:'invalid'}), /plain number/)
+  assert.equal(data.rows.length,4)
 })

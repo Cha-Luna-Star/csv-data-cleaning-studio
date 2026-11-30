@@ -1,9 +1,10 @@
 import { StrictMode, useMemo, useRef, useState } from 'react'
 import {createRoot} from 'react-dom/client'
-import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, Undo2, Redo2, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
-import {cleanData,demo,exportCSV,maxBytes,parseCSV,profileData,transform} from './data'
-import type {Audit,Dataset,Options,Transform} from './data'
+import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, Undo2, Redo2, ListFilter, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
+import {cleanData,demo,exportCSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
+import type {Audit,Dataset,Options,RowFilter as FilterRule,Transform} from './data'
 import GroupSummary from './GroupSummary'
+import RowFilter from './RowFilter'
 import { recordChange, redoChange, startHistory, undoChange } from './history'
 import './style.css'
 
@@ -120,10 +121,10 @@ function App() {
     setHistory(previous=>recordChange(previous,{data:result.data,audit:[...audit,...result.audit]}));setError('')
     setStatus('Cleaning complete. Review the working copy and audit log.')
   }
-  function apply(change: Transform) {
+  function applyOperation(operation: ()=>{data:Dataset; audit:Audit}) {
     try {
-      const result=transform(working,change)
-      setHistory(previous=>recordChange(previous,{data:result.data,audit:[...audit,result.audit]}));setError('');setStatus(result.audit.operation + ' applied.')
+      const result=operation()
+      setHistory(previous=>recordChange(previous,{data:result.data,audit:[...audit,result.audit]}));setError('');setStatus(result.audit.operation + '.')
     } catch (issue) {
       setStatus('');setError((issue as Error).message)
     }
@@ -156,7 +157,8 @@ function App() {
             <h2><WandSparkles size={19}/> Cleaning rules</h2>
             <div className="rules">{cleaningOptions.map(rule=><label key={rule.key}><input type="checkbox" checked={options[rule.key]} onChange={event=>setOptions({...options,[rule.key]:event.target.checked})}/><span>{rule.label}<small>{rule.note}</small></span></label>)}</div>
             <button className="button primary wide" disabled={!Object.values(options).some(Boolean)} onClick={clean}>Apply cleaning</button>
-            <div className="tool-divider"><h2><ListChecks size={19}/> Column transforms</h2><TransformForm data={working} onApply={apply}/></div>
+            <div className="tool-divider"><h2><ListChecks size={19}/> Column transforms</h2><TransformForm data={working} onApply={(change:Transform)=>applyOperation(()=>transform(working,change))}/></div>
+            <div className="tool-divider"><h2><ListFilter size={19}/> Filter rows</h2><RowFilter key={version} data={working} onApply={(rule:FilterRule)=>applyOperation(()=>filterRows(working,rule))}/></div>
             <div className="history-actions" role="group" aria-label="Change history">
               <button className="button outline" disabled={!history.past.length} onClick={()=>{setHistory(undoChange);setError('');setStatus('Undid the last change.')}}><Undo2 size={16}/> Undo</button>
               <button className="button outline" disabled={!history.future.length} onClick={()=>{setHistory(redoChange);setError('');setStatus('Redid the last change.')}}><Redo2 size={16}/> Redo</button>

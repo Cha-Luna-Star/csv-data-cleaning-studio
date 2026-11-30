@@ -26,3 +26,4 @@ Uploads are UTF-8, comma-separated files with a header row and a consistent colu
 Spreadsheet-safe export is on by default. It prefixes formula-like text with an apostrophe to keep it as text when opened in spreadsheet software. Turn it off only if you need the exact working cell values for another tool.
 
 Undo and redo restore both the working data and its audit log. The studio keeps the last 10 changes in memory, including a reset to the original data. Loading another file starts a fresh history.
+Use **Filter rows** to keep a subset of the working copy before summarizing or exporting it. Text comparisons ignore case and surrounding whitespace. Numeric filters exclude blanks and values that are not plain numbers.
