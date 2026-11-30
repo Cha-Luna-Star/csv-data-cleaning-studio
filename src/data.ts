@@ -1,0 +1,184 @@
+export type Dataset = {headers: string[]; rows: string[][]}
+export type Options = {trim: boolean; headers: boolean; deduplicate: boolean; dropEmpty: boolean}
+export type Audit = {operation: string; affected: number}
+
+export const maxBytes = 5 * 1024 * 1024
+const maxRows = 25000
+const maxColumns = 100
+
+export function parseCSV(input: string): Dataset {
+  const csv = input.replace(/^\uFEFF/, '')
+  const records: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let quoted = false
+  let closed = false
+
+  function saveCell() {
+    row.push(cell)
+    if (row.length > maxColumns) throw Error('The file exceeds the 100-column limit.')
+    cell = ''
+    closed = false
+  }
+
+  function saveRow() {
+    saveCell()
+    records.push(row)
+    if (records.length > maxRows + 1) throw Error('The file exceeds the 25,000-row limit.')
+    row = []
+  }
+
+  for (let i = 0; i < csv.length; i++) {
+    const char = csv[i]
+    if (quoted) {
+      if (char === '"' && csv[i + 1] === '"') { cell += '"'; i++ }
+      else if (char === '"') { quoted = false; closed = true }
+      else cell += char
+      continue
+    }
+    if (char === ',') saveCell()
+    else if (char === '\r' || char === '\n') {
+      saveRow()
+      if (char === '\r' && csv[i + 1] === '\n') i++
+    } else if (closed) throw Error('Unexpected text after a closing quote.')
+    else if (char === '"') {
+      if (cell) throw Error('A quote inside an unquoted field must be escaped.')
+      quoted = true
+    } else cell += char
+  }
+  if (quoted) throw Error('A quoted field is missing its closing quote.')
+  if (row.length || cell || closed) saveRow()
+  const [headers, ...rows] = records
+  if (!headers?.some(header => header.trim())) throw Error('Include a header row with at least one column name.')
+  return {headers, rows: rows.map((record, i) => {
+    if (record.length === 1 && record[0] === '' && headers.length > 1) return headers.map(() => '')
+    if (record.length !== headers.length) throw Error('Record ' + (i + 2) + ' has ' + record.length + ' fields. Expected ' + headers.length + '.')
+    return record
+  })}
+}
+
+export function profileData({headers,rows}: Dataset) {
+  const missing = headers.map((_, i) => rows.reduce((count,row) => count + Number(!row[i].trim()), 0))
+  const duplicate = rows.length - new Set(rows.map(row => JSON.stringify(row))).size
+  const numeric = /^[-+]?(?:\d+(?:\.\d+)?|\.\d+)$/
+  const mixed = headers.map((_, i) => {
+    const values = rows.map(row => row[i].trim()).filter(Boolean)
+    return values.some(value => numeric.test(value)) && values.some(value => !numeric.test(value))
+  })
+  return {missing, duplicate, mixed}
+}
+
+export function cleanData(data: Dataset, options: Options) {
+  const audit: Audit[] = []
+  let {headers, rows} = data
+  if (options.trim) {
+    let changes = 0
+    rows = rows.map(row => row.map(cell => {
+      const trimmed = cell.trim()
+      changes += Number(trimmed !== cell)
+      return trimmed
+    }))
+    audit.push({operation:'Trim cell whitespace', affected:changes})
+  }
+  if (options.headers) {
+    const used = new Set<string>()
+    const revised = headers.map((header, i) => {
+      const base = header.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_+|_+$/g,'') || 'column_' + (i + 1)
+      let candidate = base
+      for (let suffix = 2; used.has(candidate); suffix++) candidate = base + '_' + suffix
+      used.add(candidate)
+      return candidate
+    })
+    audit.push({operation:'Standardize column headers',affected:revised.filter((header,i) => header !== headers[i]).length})
+    headers = revised
+  }
+  if (options.dropEmpty) {
+    const next = rows.filter(row => row.some(cell => cell.trim()))
+    audit.push({operation:'Remove blank rows',affected:rows.length - next.length})
+    rows = next
+  }
+  if (options.deduplicate) {
+    const seen = new Set<string>()
+    const next = rows.filter(row => {
+      const key = JSON.stringify(row)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    audit.push({operation:'Remove exact duplicate rows',affected:rows.length - next.length})
+    rows = next
+  }
+  return {data:{headers,rows},audit}
+}
+
+export type Transform =
+  | {kind:'rename'; column:number; name:string}
+  | {kind:'remove' | 'number'; column:number}
+  | {kind:'multiply'; column:number; right:number; name:string}
+
+function readNumber(value: string) {
+  const text = value.trim()
+  if (!/^[-+]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) return null
+  const number = Number(text)
+  return Number.isFinite(number) ? number : null
+}
+
+export function transform(data: Dataset, change: Transform): {data:Dataset; audit:Audit} {
+  const {headers,rows} = data
+  const label = headers[change.column]
+  if (label === undefined) throw Error('Select a column.')
+  if (change.kind === 'rename' || change.kind === 'multiply') {
+    if (!change.name.trim()) throw Error('Enter a column name.')
+    if (headers.some((header,i) => header === change.name.trim() && (change.kind === 'multiply' || i !== change.column))) throw Error('This column name already exists.')
+  }
+  if (change.kind === 'rename') return {
+    data:{headers:headers.map((header,i) => i === change.column ? change.name.trim() : header),rows},
+    audit:{operation:'Rename ' + label,affected:Number(label !== change.name.trim())},
+  }
+  if (change.kind === 'remove') {
+    if (headers.length < 2) throw Error('Keep at least one column.')
+    return {data:{headers:headers.filter((_,i) => i !== change.column),rows:rows.map(row => row.filter((_,i) => i !== change.column))},audit:{operation:'Remove ' + label,affected:1}}
+  }
+  if (change.kind === 'multiply') {
+    if (headers[change.right] === undefined) throw Error('Select a second column.')
+    const next = rows.map((row,i) => {
+      if (!row[change.column].trim() || !row[change.right].trim()) return [...row,'']
+      const left = readNumber(row[change.column])
+      const right = readNumber(row[change.right])
+      if (left === null || right === null || !Number.isFinite(left * right)) throw Error('Row ' + (i + 1) + ' has an invalid numeric operand.')
+      return [...row,String(Number((left * right).toPrecision(15)))]
+    })
+    return {data:{headers:[...headers,change.name.trim()],rows:next},audit:{operation:'Calculate ' + change.name.trim(),affected:next.filter(row => row.at(-1) !== '').length}}
+  }
+  let affected = 0
+  const next = rows.map((row,i) => row.map((cell,j) => {
+    if (j !== change.column || !cell.trim()) return cell
+    const numeric = readNumber(cell)
+    if (numeric === null) throw Error('Row ' + (i + 1) + ' contains a value that is not a plain number.')
+    const normalized = String(numeric)
+    affected += Number(cell !== normalized)
+    return normalized
+  }))
+  return {data:{headers,rows:next},audit:{operation:'Normalize numbers in ' + label,affected}}
+}
+
+export function exportCSV({headers,rows}: Dataset, safeForSpreadsheet = true) {
+  return [headers,...rows].map(row => row.map(cell => {
+    const guarded = safeForSpreadsheet && (/^[\t\r\n]/.test(cell) || (/^\s*[=+\-@＝＋－＠]/u.test(cell) && readNumber(cell) === null)) ? "'" + cell : cell
+    return '"' + guarded.replaceAll('"','""') + '"'
+  }).join(',')).join('\r\n')
+}
+
+export const demo = ` Sale Date , Product ,Category, Units Sold , Unit Price ,Payment
+2026-09-02, Iced Latte ,Coffee,02,115,Cash
+2026-09-02,Cold Brew,Coffee,1,120,Card
+2026-09-03,Matcha Latte,Tea,3,135,Card
+2026-09-03,Croissant,Pastry,2,85,
+2026-09-04,Iced Latte,Coffee,2,115,Cash
+2026-09-04,Iced Latte,Coffee,2,115,Cash
+2026-09-05,Cold Brew,Coffee,4,120,Card
+,,,,,
+2026-09-06,Matcha Latte,Tea,,135,Cash
+2026-09-06,Croissant,Pastry,05,85,Card
+2026-09-07,"Cookie, chocolate",Pastry,2,55,Cash
+2026-09-07,Iced Latte,Coffee,3,115,Card`
