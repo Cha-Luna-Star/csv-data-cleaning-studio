@@ -1,0 +1,25 @@
+# CSV Data Cleaning Studio
+
+A React and TypeScript tool that profiles, cleans, and transforms CSV files in a browser. The built-in café sales dataset is synthetic.
+
+## Run locally
+
+Use Node.js 22.13 or newer.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open the local URL Vite prints. Use `npm.cmd test` for the data engine tests and `npm.cmd run build` for a production build.
+
+## Try the café workflow
+
+1. Load the café demo and inspect the row counts and column profile.
+2. Enable duplicate and blank row removal, then apply cleaning. The demo goes from 12 data rows to 10.
+3. Select **Multiply two columns**, choose `units_sold` and `unit_price`, and name the new column `revenue`. A missing quantity or price leaves revenue blank.
+4. Compare the working copy with the original, open the audit log, and export the result.
+
+Uploads are UTF-8, comma-separated files with a header row and a consistent column count, up to 5 MB, 25,000 rows, and 100 columns. The parser handles quoted fields, commas inside quotes, and escaped quotes. Cleaning and transforms run on a working copy in browser memory. Refreshing clears the session. No server receives the file.
+
+Spreadsheet-safe export is on by default. It prefixes formula-like text with an apostrophe to keep it as text when opened in spreadsheet software. Turn it off only if you need the exact working cell values for another tool.

@@ -1,0 +1,167 @@
+import { StrictMode, useMemo, useRef, useState } from 'react'
+import {createRoot} from 'react-dom/client'
+import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
+import {cleanData,demo,exportCSV,maxBytes,parseCSV,profileData,transform} from './data'
+import type {Audit,Dataset,Options,Transform} from './data'
+import './style.css'
+
+const initialOptions: Options = {trim:true,headers:true,deduplicate:false,dropEmpty:false}
+const cleaningOptions: {key: keyof Options; label:string; note:string}[] = [
+  {key:'trim',label:'Trim whitespace',note:'Remove spaces at the edges of each field.'},
+  {key:'headers',label:'Standardize headers',note:'Use unique column names in snake_case.'},
+  {key:'deduplicate',label:'Remove duplicate rows',note:'Keep the first copy of each exact match.'},
+  {key:'dropEmpty',label:'Remove blank rows',note:'Drop rows where every field is empty.'},
+]
+const pageSize = 8
+const demoSource = {data:parseCSV(demo),name:'cafe-sales-demo.csv',sample:true}
+
+function save(filename: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}))
+  const link=document.createElement('a')
+  link.href=url;link.download=filename;link.click()
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+
+function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit:Audit[]}) {
+  const [view,setView] = useState<'original'|'cleaned'>('cleaned')
+  const [page,setPage] = useState(0)
+  const shown = view === 'cleaned' ? data : original
+  const last = Math.max(0,Math.ceil(shown.rows.length / pageSize)-1)
+  const current = Math.min(last,page)
+  const profile = useMemo(()=>profileData(shown),[shown])
+  return <section className="panel preview" aria-labelledby="preview-title">
+    <div className="preview-header"><div><h2 id="preview-title">Data preview</h2><p>Compare the source with your working copy.</p></div>
+    <div className="tabs" role="group" aria-label="Preview version">
+      <button aria-pressed={view === 'original'} onClick={()=>{setView('original');setPage(0)}}>Original</button>
+      <button aria-pressed={view === 'cleaned'} onClick={()=>{setView('cleaned');setPage(0)}}>Working copy</button>
+    </div></div>
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={view === 'original' ? 'Original rows' : 'Working rows'}>
+    <table><thead><tr><th scope="col">Row</th>{shown.headers.map((label,i)=><th scope="col" key={i}>{label || 'Unnamed ' + (i+1)}</th>)}</tr></thead>
+    <tbody>{shown.rows.slice(current*pageSize,(current+1)*pageSize).map((row,i)=><tr key={i}><th scope="row">{current*pageSize+i+1}</th>{row.map((cell,j)=><td key={j}>{cell.trim() ? cell : <span className="missing">Empty</span>}</td>)}</tr>)}
+    {!shown.rows.length && <tr><td colSpan={shown.headers.length + 1}>No data rows.</td></tr>}</tbody></table>
+    </div>
+    <div className="pagination"><span>{shown.rows.length ? (current*pageSize+1)+'–'+Math.min((current+1)*pageSize,shown.rows.length)+' of '+shown.rows.length : '0 rows'}</span>
+    <div><button aria-label="Previous page" disabled={current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={17}/></button><button aria-label="Next page" disabled={current===last} onClick={()=>setPage(current+1)}><ChevronRight size={17}/></button></div></div>
+    <details className="column-profile"><summary>Column profile</summary><ul>{shown.headers.map((header,i)=><li key={i}><span>{header || 'Unnamed ' + (i+1)}</span><span>{profile.missing[i]} empty{profile.mixed[i] && ' · mixed numeric and text'}</span></li>)}</ul></details>
+    <details className="column-profile"><summary>Audit log ({audit.length})</summary>{audit.length ? <ol>{audit.map((entry,i)=><li key={i}><span>{entry.operation}</span><span>{entry.affected} affected</span></li>)}</ol> : <p>No changes applied.</p>}</details>
+  </section>
+}
+
+function ColumnPicker({ label, data, value, onChange }: {label:string;data:Dataset;value:number;onChange:(value:number)=>void}) {
+  return <label>{label}<select value={Math.min(value,data.headers.length-1)} onChange={event=>onChange(Number(event.target.value))}>{data.headers.map((header,i)=><option key={i} value={i}>{header || 'Unnamed ' + (i+1)}</option>)}</select></label>
+}
+
+function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=>void}) {
+  const [kind,setKind]=useState<Transform['kind']>('rename')
+  const [column,setColumn]=useState(0)
+  const [right,setRight]=useState(0)
+  const [name,setName]=useState('')
+  const needsName = kind === 'rename' || kind === 'multiply'
+  return <form className="transform-form" onSubmit={event=>{
+    event.preventDefault()
+    const selected = Math.min(column,data.headers.length-1)
+    if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
+    else if (kind === 'rename') onApply({kind,column:selected,name})
+    else onApply({kind,column:selected})
+  }}>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="multiply">Multiply two columns</option></select></label>
+    <ColumnPicker label={kind === 'multiply' ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
+    {kind === 'multiply' && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
+    {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'number' && <p className="helper">Converts plain numbers and removes leading zeros. Leave identifier columns as text.</p>}
+    <button className="button outline" type="submit"><SlidersHorizontal size={16}/> Apply transform</button>
+  </form>
+}
+
+function App() {
+  const [source,setSource]=useState(demoSource)
+  const [working,setWorking]=useState(demoSource.data)
+  const [audit,setAudit]=useState<Audit[]>([])
+  const [options,setOptions]=useState(initialOptions)
+  const [spreadsheet,setSpreadsheet]=useState(true)
+  const [error,setError]=useState('')
+  const [status,setStatus]=useState('')
+  const [loading,setLoading]=useState(false)
+  const [version,setVersion]=useState(0)
+  const request=useRef(0)
+  const fileInput=useRef<HTMLInputElement>(null)
+  const summary=useMemo(()=>profileData(working),[working])
+  const number = new Intl.NumberFormat()
+  const metrics = [
+    ['Rows',working.rows.length],
+    ['Columns',working.headers.length],
+    ['Empty cells',summary.missing.reduce((sum,value)=>sum+value,0)],
+    ['Duplicate rows',summary.duplicate],
+  ] as const
+
+  function load(next: typeof demoSource) {
+    setSource(next);setWorking(next.data);setOptions(initialOptions);setAudit([]);setError('')
+    setVersion(value=>value+1);setStatus('Loaded ' + next.name + '.')
+  }
+
+  async function importFile(file: File) {
+    const id=++request.current
+    setError('');setStatus('');setLoading(true)
+    try {
+      if (file.size > maxBytes) throw Error('Choose a CSV file under 5 MB.')
+      const input = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+      if (request.current === id) load({data:parseCSV(input),name:file.name,sample:false})
+    } catch (issue) {
+      if (request.current === id) setError(issue instanceof TypeError ? 'Choose a CSV saved with UTF-8 encoding.' : (issue as Error).message)
+    } finally {
+      if (request.current === id) setLoading(false)
+    }
+  }
+
+  function clean() {
+    const result=cleanData(working,options)
+    setWorking(result.data);setAudit([...audit,...result.audit]);setError('')
+    setStatus('Cleaning complete. Review the working copy and audit log.')
+  }
+  function apply(change: Transform) {
+    try {
+      const result=transform(working,change)
+      setWorking(result.data);setAudit([...audit,result.audit]);setError('');setStatus(result.audit.operation + ' applied.')
+    } catch (issue) {
+      setStatus('');setError((issue as Error).message)
+    }
+  }
+
+  return <>
+    <a className="skip" href="#workspace">Skip to workspace</a>
+    <header><div className="wrap top"><span className="brand"><span className="brand-mark"><Table2 size={20}/></span> Data Cleaning Studio</span><span className="privacy"><ShieldCheck size={17}/> Browser-only processing</span></div></header>
+    <main>
+      <section className="hero"><div className="wrap hero-inner"><div>
+        <h1>Clean and transform CSV data</h1>
+        <p>Find quality issues, apply fixes, and export a clean copy. Your original file stays on your device.</p>
+      </div><div className="hero-actions">
+        <input ref={fileInput} type="file" accept=".csv,text/csv" hidden onChange={event=>{
+          const file=event.currentTarget.files?.[0];event.currentTarget.value=''
+          if(file) void importFile(file)
+        }}/>
+        <button className="button primary" onClick={()=>fileInput.current?.click()}><Upload size={17}/> Upload CSV</button>
+        <button className="button outline" onClick={()=>{request.current++;setLoading(false);load(demoSource)}}><FlaskConical size={17}/> Load café demo</button>
+        <small>UTF-8 CSV · up to 5 MB</small>
+      </div></div></section>
+      <section className="wrap workspace" id="workspace" tabIndex={-1} aria-labelledby="workspace-title">
+        <div className="workspace-heading"><div className="file-heading"><span className="feature-icon"><FileSpreadsheet size={21}/></span><div><h2 id="workspace-title">{source.name}</h2><p>{source.sample ? 'Synthetic café sales dataset' : 'Local CSV file'}{loading && ' · Reading file…'}</p></div></div>
+        <div className="export-actions"><label className="export-toggle"><input type="checkbox" checked={spreadsheet} onChange={event=>setSpreadsheet(event.target.checked)}/> Spreadsheet-safe</label>
+        <button className="button primary" onClick={()=>save(source.name.replace(/\.csv$/i,'')+'-cleaned.csv',exportCSV(working,spreadsheet))}><Download size={17}/> Export CSV</button></div></div>
+        <div className="feedback"><p role="alert">{error}</p><p role="status">{status}</p></div>
+        <dl className="metrics">{metrics.map(([label,value])=><div className="metric" key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}</dl>
+        <div className="layout">
+          <aside className="panel tools" aria-label="Cleaning and transformation tools">
+            <h2><WandSparkles size={19}/> Cleaning rules</h2>
+            <div className="rules">{cleaningOptions.map(rule=><label key={rule.key}><input type="checkbox" checked={options[rule.key]} onChange={event=>setOptions({...options,[rule.key]:event.target.checked})}/><span>{rule.label}<small>{rule.note}</small></span></label>)}</div>
+            <button className="button primary wide" disabled={!Object.values(options).some(Boolean)} onClick={clean}>Apply cleaning</button>
+            <div className="tool-divider"><h2><ListChecks size={19}/> Column transforms</h2><TransformForm data={working} onApply={apply}/></div>
+            <button className="reset" disabled={!audit.length} onClick={()=>{setWorking(source.data);setAudit([]);setError('');setStatus('Restored the original data.');setVersion(value=>value+1)}}><RotateCcw size={15}/> Reset changes</button>
+          </aside>
+          <DataPreview key={version} data={working} original={source.data} audit={audit}/>
+        </div>
+      </section>
+    </main>
+    <footer><div className="wrap"><span>Data Cleaning Studio</span><span>CSV analysis on your device</span></div></footer>
+  </>
+}
+createRoot(document.getElementById('root')!).render(<StrictMode><App/></StrictMode>)
