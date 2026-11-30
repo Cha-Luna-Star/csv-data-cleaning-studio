@@ -27,3 +27,4 @@ Spreadsheet-safe export is on by default. It prefixes formula-like text with an 
 
 Undo and redo restore both the working data and its audit log. The studio keeps the last 10 changes in memory, including a reset to the original data. Loading another file starts a fresh history.
 Use **Filter rows** to keep a subset of the working copy before summarizing or exporting it. Text comparisons ignore case and surrounding whitespace. Numeric filters exclude blanks and values that are not plain numbers.
+Use **Download report** in Group Summary to save a text snapshot of the working copy's quality counts, audit log, and all results for the selected grouping and calculation. The cleaned CSV remains a separate download.

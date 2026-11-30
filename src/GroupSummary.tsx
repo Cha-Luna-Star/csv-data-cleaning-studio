@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
-import { ChartNoAxesColumnIncreasing } from 'lucide-react'
-import { summarize, type Dataset, type SummaryOperation } from './data'
+import { ChartNoAxesColumnIncreasing, Download } from 'lucide-react'
+import { summarize, type Audit, type Dataset, type SummaryOperation, type profileData } from './data'
+import { buildReport } from './report'
 
 const operations: Record<SummaryOperation, string> = {count:'Count rows',sum:'Sum',average:'Average'}
 const format = new Intl.NumberFormat(undefined,{maximumSignificantDigits:10})
 
-export default function GroupSummary({data}: {data:Dataset}) {
+type Props = {data:Dataset;source:string;sample:boolean;audit:Audit[];profile:ReturnType<typeof profileData>;onDownload:(text:string)=>void}
+
+export default function GroupSummary({data,source,sample,audit,profile,onDownload}:Props) {
   const [group,setGroup] = useState(0)
   const [value,setValue] = useState(0)
   const [operation,setOperation] = useState<SummaryOperation>('count')
@@ -33,5 +36,6 @@ export default function GroupSummary({data}: {data:Dataset}) {
         </div></td></tr>) : <tr><td colSpan={2}>No rows to group.</td></tr>}</tbody></table>
     </div>
     {summary.groups.length > 10 && <button className="button outline show-groups" onClick={()=>setShowAll(!showAll)}>{showAll ? 'Show top 10' : 'Show all ' + summary.groups.length + ' groups'}</button>}
+    <div className="report-action"><button className="button outline" onClick={()=>onDownload(buildReport({source,sample,data,profile,audit,summary:{...summary,groupIndex,valueIndex,operation}}))}><Download size={16}/> Download report</button></div>
   </section>
 }

@@ -18,8 +18,8 @@ const cleaningOptions: {key: keyof Options; label:string; note:string}[] = [
 const pageSize = 8
 const demoSource = {data:parseCSV(demo),name:'cafe-sales-demo.csv',sample:true}
 
-function save(filename: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}))
+function save(filename: string, text: string, mime = 'text/csv;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([text],{type:mime}))
   const link=document.createElement('a')
   link.href=url;link.download=filename;link.click()
   window.setTimeout(()=>URL.revokeObjectURL(url),1000)
@@ -165,7 +165,7 @@ function App() {
             </div>
             <button className="reset" disabled={!audit.length} onClick={()=>{setHistory(previous=>recordChange(previous,{data:source.data,audit:[]}));setError('');setStatus('Restored the original data.')}}><RotateCcw size={15}/> Reset changes</button>
           </aside>
-          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working}/></div>
+          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} onDownload={text=>save(source.name.replace(/\.csv$/i,'')+'-analysis.txt',text,'text/plain;charset=utf-8')}/></div>
         </div>
       </section>
     </main>

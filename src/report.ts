@@ -1,0 +1,44 @@
+import type { Audit, Dataset, SummaryOperation } from './data'
+
+type Profile = {missing:number[]; duplicate:number; mixed:boolean[]}
+type Group = {key:string; value:number | null}
+type Report = {
+  source: string
+  sample: boolean
+  data: Dataset
+  profile: Profile
+  audit: Audit[]
+  summary: {groupIndex:number; valueIndex:number; operation:SummaryOperation; groups:Group[]; skipped:number}
+}
+
+const operationNames = {count:'Count rows',sum:'Sum',average:'Average'}
+const oneLine = (value:string) => value.replace(/[\u0000-\u001f\u007f]+/g,' ').trim()
+const number = new Intl.NumberFormat('en-US',{maximumSignificantDigits:12})
+const header = (data:Dataset,index:number) => oneLine(data.headers[index]) || 'Unnamed column ' + (index + 1)
+
+export function buildReport({source,sample,data,profile,audit,summary}:Report) {
+  const lines = [
+    'CSV Data Cleaning Studio — Analysis report',
+    'Source: ' + oneLine(source),
+    ...(sample ? ['Dataset: Synthetic café sales demonstration'] : []),
+    '',
+    'Working copy',
+    'Rows: ' + data.rows.length,
+    'Columns: ' + data.headers.length,
+    'Empty cells: ' + profile.missing.reduce((sum,count)=>sum+count,0),
+    'Exact duplicate rows: ' + profile.duplicate,
+    '',
+    'Column quality',
+    ...data.headers.map((_,i)=>'- ' + header(data,i) + ': ' + profile.missing[i] + ' empty' + (profile.mixed[i] ? '; mixed numeric and text' : '')),
+    '',
+    'Audit log',
+    ...(audit.length ? audit.map(entry=>'- ' + oneLine(entry.operation) + ' (' + entry.affected + ' affected)') : ['No changes applied.']),
+    '',
+    'Group summary',
+    'Group by: ' + header(data,summary.groupIndex),
+    'Calculation: ' + operationNames[summary.operation] + (summary.operation === 'count' ? '' : ' of ' + header(data,summary.valueIndex)),
+    ...(summary.operation === 'count' ? [] : ['Rows excluded from this calculation (blank or nonnumeric): ' + summary.skipped]),
+    ...(summary.groups.length ? summary.groups.map(group=>'- ' + (group.key ? JSON.stringify(oneLine(group.key)) : '(blank)') + ': ' + (group.value === null ? 'Unavailable' : number.format(group.value))) : ['No rows to group.']),
+  ]
+  return lines.join('\n') + '\n'
+}
