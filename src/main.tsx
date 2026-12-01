@@ -64,22 +64,32 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [dateFormat,setDateFormat]=useState<DateFormat>('YYYY-MM-DD')
   const [sortOrder,setSortOrder]=useState<'ascending'|'descending'>('ascending')
   const [sortMode,setSortMode]=useState<'text'|'number'>('text')
+  const [separator,setSeparator]=useState('')
+  const [leftName,setLeftName]=useState('')
+  const [rightName,setRightName]=useState('')
   const needsName = kind === 'rename' || kind === 'multiply'
   return <form className="transform-form" onSubmit={event=>{
     event.preventDefault()
     const selected = Math.min(column,data.headers.length-1)
     if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
     else if (kind === 'rename') onApply({kind,column:selected,name})
+    else if (kind === 'split') onApply({kind,column:selected,separator,leftName,rightName})
     else if (kind === 'sort') onApply({kind,column:selected,order:sortOrder,mode:sortMode})
     else if (kind === 'date') onApply({kind,column:selected,format:dateFormat})
     else if (kind === 'fill') onApply({kind,column:selected,replacement})
     else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="split">Split column</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
     <ColumnPicker label={kind === 'multiply' ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
     {kind === 'multiply' && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
     {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'split' && <>
+      <label>Separator<input required maxLength={40} value={separator} onChange={event=>setSeparator(event.target.value)} placeholder="/"/></label>
+      <label>First new column<input required maxLength={100} value={leftName} onChange={event=>setLeftName(event.target.value)}/></label>
+      <label>Second new column<input required maxLength={100} value={rightName} onChange={event=>setRightName(event.target.value)}/></label>
+      <p className="helper">Splits at the first separator and keeps the source column. If there is no match, the second value is blank.</p>
+    </>}
     {kind === 'sort' && <>
       <label>Sort as<select value={sortMode} onChange={event=>setSortMode(event.target.value === 'number' ? 'number' : 'text')}><option value="text">Text</option><option value="number">Number</option></select></label>
       <label>Direction<select value={sortOrder} onChange={event=>setSortOrder(event.target.value === 'descending' ? 'descending' : 'ascending')}><option value="ascending">Ascending</option><option value="descending">Descending</option></select></label>

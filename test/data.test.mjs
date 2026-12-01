@@ -77,3 +77,18 @@ test('sorts rows stably with blanks last and audits moved rows', () => {
   assert.throws(()=>transform(data,{kind:'sort',column:0,mode:'number',order:'ascending'}),/plain number/)
   assert.equal(data.rows[0][0],'Coffee')
 })
+test('splits at the first literal separator, preserves source values, and validates column names', () => {
+  const data=parseCSV('item,qty\nCoffee / Iced Latte / Large,2\nCroissant,1\n,3')
+  const change={kind:'split',column:0,separator:' / ',leftName:'Category',rightName:'Product'}
+  const result=transform(data,change)
+  assert.deepEqual(result.data.headers,['item','qty','Category','Product'])
+  assert.deepEqual(result.data.rows,[
+    ['Coffee / Iced Latte / Large','2','Coffee','Iced Latte / Large'],
+    ['Croissant','1','Croissant',''],
+    ['','3','',''],
+  ])
+  assert.equal(result.audit.affected,1)
+  assert.throws(()=>transform(data,{...change,leftName:'qty'}),/unique column names/)
+  assert.throws(()=>transform(data,{...change,separator:''}),/separator/)
+  assert.equal(data.rows[0].length,2)
+})

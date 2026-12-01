@@ -115,6 +115,7 @@ export const dateFormats = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const
 export type DateFormat = typeof dateFormats[number]
 
 export type Transform =
+  | {kind:'split'; column:number; separator:string; leftName:string; rightName:string}
   | {kind:'date'; column:number; format:DateFormat}
   | {kind:'sort'; column:number; order:'ascending'|'descending'; mode:'text'|'number'}
   | {kind:'rename'; column:number; name:string}
@@ -185,6 +186,26 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'split') {
+    const leftName = change.leftName.trim()
+    const rightName = change.rightName.trim()
+    if (!change.separator) throw Error('Enter a separator.')
+    if (!leftName || !rightName) throw Error('Enter both column names.')
+    if (leftName === rightName || headers.includes(leftName) || headers.includes(rightName)) throw Error('Choose two unique column names.')
+    if (headers.length + 2 > maxColumns) throw Error('Splitting would exceed the 100-column limit.')
+    let affected = 0
+    const next = rows.map(row => {
+      const cell = row[change.column]
+      const index = cell.indexOf(change.separator)
+      if (index === -1) return [...row,cell.trim(),'']
+      affected++
+      return [...row,cell.slice(0,index).trim(),cell.slice(index+change.separator.length).trim()]
+    })
+    return {
+      data:{headers:[...headers,leftName,rightName],rows:next},
+      audit:{operation:'Split ' + label + ' into ' + leftName + ' and ' + rightName,affected},
+    }
   }
   if (change.kind === 'sort') {
     const collator = new Intl.Collator('en',{sensitivity:'base',numeric:true})
