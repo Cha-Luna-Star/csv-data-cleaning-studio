@@ -120,3 +120,11 @@ test('imports quoted tab-separated fields without treating commas as delimiters'
   assert.deepEqual(parseCSV(exportCSV(data)),data)
   assert.throws(()=>parseCSV('a\tb\n1\t2\t3','\t'),/Expected 2/)
 })
+test('calculates group medians for odd and even counts and preserves unavailable groups', () => {
+  const data=parseCSV('Group,Value\nOdd,99\nOdd,1\nOdd,5\nEven,10\nEven,-4\nEmpty,text\nEmpty,')
+  const lookup=operation=>Object.fromEntries(summarize(data,0,operation,1).groups.map(group=>[group.key,group.value]))
+  assert.deepEqual(lookup('median'),{Odd:5,Even:3,Empty:null})
+  assert.deepEqual(lookup('minimum'),{Odd:1,Even:-4,Empty:null})
+  assert.deepEqual(lookup('maximum'),{Odd:99,Even:10,Empty:null})
+  assert.equal(summarize(data,0,'median',1).skipped,2)
+})

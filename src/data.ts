@@ -309,16 +309,16 @@ export const demo = ` Sale Date , Product ,Category, Units Sold , Unit Price ,Pa
 2026-09-07,"Cookie, chocolate",Pastry,2,55,Cash
 2026-09-07,Iced Latte,Coffee,3,115,Card`
 
-export type SummaryOperation = 'count' | 'sum' | 'average'
+export type SummaryOperation = 'count' | 'sum' | 'average' | 'minimum' | 'maximum' | 'median'
 
 export function summarize(data: Dataset, groupColumn: number, operation: SummaryOperation, valueColumn: number) {
-  const grouped = new Map<string, {count: number; valid: number; total: number}>()
+  const grouped = new Map<string, {count:number; valid:number; total:number; min:number; max:number; values:number[]}>()
   let skipped = 0
   for (const row of data.rows) {
     const key = row[groupColumn].trim() ? row[groupColumn] : ''
     let item = grouped.get(key)
     if (!item) {
-      item = {count:0,valid:0,total:0}
+      item = {count:0,valid:0,total:0,min:Infinity,max:-Infinity,values:[]}
       grouped.set(key,item)
     }
     item.count++
@@ -330,15 +330,32 @@ export function summarize(data: Dataset, groupColumn: number, operation: Summary
     }
     item.valid++
     item.total += numeric
+    item.min = Math.min(item.min,numeric)
+    item.max = Math.max(item.max,numeric)
+    if (operation === 'median') item.values.push(numeric)
   }
 
-  const groups = Array.from(grouped, ([key,item]) => ({
-    key,
-    value: operation === 'count' ? item.count
-      : !item.valid || !Number.isFinite(item.total) ? null
-      : operation === 'sum' ? item.total
-      : item.total / item.valid,
-  }))
+  const groups = Array.from(grouped, ([key,item]) => {
+    let value: number | null = null
+    if (operation === 'count') value = item.count
+    else if (item.valid) {
+      switch (operation) {
+        case 'minimum': value = item.min; break
+        case 'maximum': value = item.max; break
+        case 'sum': value = Number.isFinite(item.total) ? item.total : null; break
+        case 'average': value = Number.isFinite(item.total) ? item.total / item.valid : null; break
+        case 'median': {
+          item.values.sort((a,b)=>a-b)
+          const middle = Math.floor(item.values.length / 2)
+          const low = item.values[Math.ceil(item.values.length / 2) - 1]
+          const high = item.values[middle]
+          value = low < 0 && high > 0 ? (low + high) / 2 : low + (high - low) / 2
+          break
+        }
+      }
+    }
+    return {key,value}
+  })
   groups.sort((a,b)=>{
     if (a.value === b.value) return a.key.localeCompare(b.key)
     if (a.value === null) return 1

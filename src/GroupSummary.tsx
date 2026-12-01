@@ -3,7 +3,7 @@ import { ChartNoAxesColumnIncreasing, Download } from 'lucide-react'
 import { summarize, type Audit, type Dataset, type SummaryOperation, type profileData } from './data'
 import { buildReport } from './report'
 
-const operations: Record<SummaryOperation, string> = {count:'Count rows',sum:'Sum',average:'Average'}
+const operations: Record<SummaryOperation, string> = {count:'Count rows',sum:'Sum',average:'Average',minimum:'Minimum',maximum:'Maximum',median:'Median'}
 const format = new Intl.NumberFormat(undefined,{maximumSignificantDigits:10})
 
 type Props = {data:Dataset;source:string;sample:boolean;audit:Audit[];profile:ReturnType<typeof profileData>;onDownload:(text:string)=>void}

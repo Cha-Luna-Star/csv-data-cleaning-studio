@@ -11,7 +11,7 @@ type Report = {
   summary: {groupIndex:number; valueIndex:number; operation:SummaryOperation; groups:Group[]; skipped:number}
 }
 
-const operationNames = {count:'Count rows',sum:'Sum',average:'Average'}
+const operationNames = {count:'Count rows',sum:'Sum',average:'Average',minimum:'Minimum',maximum:'Maximum',median:'Median'}
 const oneLine = (value:string) => value.replace(/[\u0000-\u001f\u007f]+/g,' ').trim()
 const number = new Intl.NumberFormat('en-US',{maximumSignificantDigits:12})
 const header = (data:Dataset,index:number) => oneLine(data.headers[index]) || 'Unnamed column ' + (index + 1)
