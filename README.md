@@ -17,7 +17,7 @@ Open the local URL Vite prints. Use `npm.cmd test` for the data engine tests and
 
 1. Load the café demo and inspect the row counts and column profile.
 2. Enable duplicate and blank row removal, then apply cleaning. The demo goes from 12 data rows to 10.
-3. Select **Multiply two columns**, choose `units_sold` and `unit_price`, and name the new column `revenue`. A missing quantity or price leaves revenue blank.
+3. Select **Calculate with two columns**, leave **Arithmetic** set to **Multiply**, choose `units_sold` and `unit_price`, and name the new column `revenue`. A missing quantity or price leaves revenue blank.
 4. In **Group summary**, group by product and choose **Sum** on the revenue column to compare product totals. Missing or nonnumeric values are excluded and counted separately.
 5. Compare the working copy with the original, open the audit log, and export the result.
 
@@ -38,3 +38,4 @@ Group Summary supports row count, sum, average, minimum, maximum, and median. Th
 Use **Export summary CSV** to download all grouped results for the selected calculation, including groups beyond the first ten shown on screen. Unavailable results export as blank cells. The **Spreadsheet-safe** setting applies to both CSV exports.
 Use **Find and replace** to update whole matching cells or replace every occurrence of literal text within cells in one column. Matching is case-sensitive. Leave the replacement blank to remove matching text.
 The quality cards show the working counts for rows, columns, empty cells, and exact duplicates, alongside the original values and the difference. Undo updates the working counts against the same source file.
+**Calculate with two columns** supports multiplication, addition, subtraction, and division. The first selected column is the left operand. A blank operand leaves the result blank. Invalid numbers, division by zero, or values outside the supported range stop the calculation and identify the row to review.

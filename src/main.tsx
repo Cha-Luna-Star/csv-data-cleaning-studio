@@ -1,8 +1,8 @@
 import { StrictMode, useMemo, useRef, useState } from 'react'
 import {createRoot} from 'react-dom/client'
 import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, Undo2, Redo2, ListFilter, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
-import {cleanData,dateFormats,demo,exportCSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
-import type {Audit,Dataset,DateFormat,Options,RowFilter as FilterRule,Transform} from './data'
+import {arithmetic,cleanData,dateFormats,demo,exportCSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
+import type {ArithmeticOperator,Audit,Dataset,DateFormat,Options,RowFilter as FilterRule,Transform} from './data'
 import GroupSummary from './GroupSummary'
 import RowFilter from './RowFilter'
 import { recordChange, redoChange, startHistory, undoChange } from './history'
@@ -55,7 +55,7 @@ function ColumnPicker({ label, data, value, onChange }: {label:string;data:Datas
 }
 
 function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=>void}) {
-  const [kind,setKind]=useState<Transform['kind']>('rename')
+  const [kind,setKind]=useState<Exclude<Transform['kind'],'multiply'>>('rename')
   const [column,setColumn]=useState(0)
   const [right,setRight]=useState(0)
   const [name,setName]=useState('')
@@ -72,12 +72,13 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [matchMode,setMatchMode]=useState<'cell'|'substring'>('cell')
   const [leftName,setLeftName]=useState('')
   const [rightName,setRightName]=useState('')
-  const needsTwoColumns = kind === 'multiply' || kind === 'combine'
+  const [operator,setOperator]=useState<ArithmeticOperator>('multiply')
+  const needsTwoColumns = kind === 'calculate' || kind === 'combine'
   const needsName = kind === 'rename' || needsTwoColumns
   return <form className="transform-form" onSubmit={event=>{
     event.preventDefault()
     const selected = Math.min(column,data.headers.length-1)
-    if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
+    if (kind === 'calculate') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name,operator})
     else if (kind === 'rename') onApply({kind,column:selected,name})
     else if (kind === 'replace') onApply({kind,column:selected,find:findText,replacement:replaceText,match:matchMode})
     else if (kind === 'deduplicateBy') onApply({kind,column:selected,keep:keepDuplicate})
@@ -89,10 +90,14 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
     else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="deduplicateBy">Deduplicate by column</option><option value="split">Split column</option><option value="combine" disabled={data.headers.length < 2}>Combine columns</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="replace">Find and replace</option><option value="case">Standardize text case</option></select></label>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Exclude<Transform['kind'],'multiply'>)}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="deduplicateBy">Deduplicate by column</option><option value="split">Split column</option><option value="combine" disabled={data.headers.length < 2}>Combine columns</option><option value="calculate">Calculate with two columns</option><option value="fill">Fill blank cells</option><option value="replace">Find and replace</option><option value="case">Standardize text case</option></select></label>
     <ColumnPicker label={needsTwoColumns ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
     {needsTwoColumns && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
-    {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'calculate' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'calculate' && <>
+      <label>Arithmetic<select value={operator} onChange={event=>setOperator(event.target.value as ArithmeticOperator)}>{Object.entries(arithmetic).map(([value,op])=><option key={value} value={value}>{op.label}</option>)}</select></label>
+      <p className="helper">Uses the first column on the left. If either value is blank, the result stays blank.</p>
+    </>}
     {kind === 'replace' && <>
       <label>Match<select value={matchMode} onChange={event=>setMatchMode(event.target.value === 'substring' ? 'substring' : 'cell')}><option value="cell">Whole cell</option><option value="substring">Anywhere in cell</option></select></label>
       <label>Find text<input required value={findText} onChange={event=>setFindText(event.target.value)}/></label>

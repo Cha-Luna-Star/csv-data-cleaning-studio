@@ -141,3 +141,14 @@ test('replaces whole cells or every literal substring in one column', () => {
   assert.throws(()=>transform(data,{...change,find:''}),/text to find/)
   assert.equal(data.rows[0][0],'Coffee')
 })
+test('calculates addition, subtraction, multiplication, and division without changing the source', () => {
+  const data=parseCSV('revenue,cost\n120,30\n,2')
+  const change={kind:'calculate',column:0,right:1,name:'result'}
+  for (const [operator,expected] of Object.entries({multiply:'3600',add:'150',subtract:'90',divide:'4'})) {
+    const result=transform(data,{...change,operator})
+    assert.deepEqual(result.data.rows.map(row=>row[2]),[expected,''])
+    assert.equal(result.audit.affected,1)
+  }
+  assert.throws(()=>transform(parseCSV('a,b\n1,2\n3,0'),{...change,operator:'divide'}),/Row 2 divides by zero/)
+  assert.equal(data.rows[0].length,2)
+})

@@ -114,7 +114,17 @@ export function cleanData(data: Dataset, options: Options) {
 export const dateFormats = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const
 export type DateFormat = typeof dateFormats[number]
 
+export const arithmetic = {
+  multiply: {label:'Multiply (×)', run:(left:number,right:number)=>left*right},
+  add: {label:'Add (+)', run:(left:number,right:number)=>left+right},
+  subtract: {label:'Subtract (−)', run:(left:number,right:number)=>left-right},
+  divide: {label:'Divide (÷)', run:(left:number,right:number)=>left/right},
+}
+
+export type ArithmeticOperator = keyof typeof arithmetic
+
 export type Transform =
+  | {kind:'calculate'; column:number; right:number; name:string; operator:ArithmeticOperator}
   | {kind:'replace'; column:number; find:string; replacement:string; match:'cell'|'substring'}
   | {kind:'deduplicateBy'; column:number; keep:'first'|'last'}
   | {kind:'combine'; column:number; right:number; name:string; separator:string}
@@ -152,9 +162,9 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
   const {headers,rows} = data
   const label = headers[change.column]
   if (label === undefined) throw Error('Select a column.')
-  if (change.kind === 'rename' || change.kind === 'multiply') {
+  if (change.kind === 'rename' || change.kind === 'multiply' || change.kind === 'calculate') {
     if (!change.name.trim()) throw Error('Enter a column name.')
-    if (headers.some((header,i) => header === change.name.trim() && (change.kind === 'multiply' || i !== change.column))) throw Error('This column name already exists.')
+    if (headers.some((header,i) => header === change.name.trim() && (change.kind !== 'rename' || i !== change.column))) throw Error('This column name already exists.')
   }
   if (change.kind === 'rename') return {
     data:{headers:headers.map((header,i) => i === change.column ? change.name.trim() : header),rows},
@@ -164,14 +174,19 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     if (headers.length < 2) throw Error('Keep at least one column.')
     return {data:{headers:headers.filter((_,i) => i !== change.column),rows:rows.map(row => row.filter((_,i) => i !== change.column))},audit:{operation:'Remove ' + label,affected:1}}
   }
-  if (change.kind === 'multiply') {
+  if (change.kind === 'multiply' || change.kind === 'calculate') {
     if (headers[change.right] === undefined) throw Error('Select a second column.')
+    if (headers.length >= maxColumns) throw Error('Calculating another column would exceed the 100-column limit.')
+    const operator = change.kind === 'multiply' ? 'multiply' : change.operator
     const next = rows.map((row,i) => {
       if (!row[change.column].trim() || !row[change.right].trim()) return [...row,'']
       const left = readNumber(row[change.column])
       const right = readNumber(row[change.right])
-      if (left === null || right === null || !Number.isFinite(left * right)) throw Error('Row ' + (i + 1) + ' has an invalid numeric operand.')
-      return [...row,String(Number((left * right).toPrecision(15)))]
+      if (left === null || right === null) throw Error('Row ' + (i + 1) + ' has an invalid numeric operand.')
+      if (operator === 'divide' && right === 0) throw Error('Row ' + (i + 1) + ' divides by zero.')
+      const value = arithmetic[operator].run(left,right)
+      if (!Number.isFinite(value)) throw Error('Row ' + (i + 1) + ' produces a number outside the supported range.')
+      return [...row,String(Number(value.toPrecision(15)))]
     })
     return {data:{headers:[...headers,change.name.trim()],rows:next},audit:{operation:'Calculate ' + change.name.trim(),affected:next.filter(row => row.at(-1) !== '').length}}
   }
