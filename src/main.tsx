@@ -141,13 +141,14 @@ function App() {
   const [version,setVersion]=useState(0)
   const request=useRef(0)
   const fileInput=useRef<HTMLInputElement>(null)
-  const summary=useMemo(()=>profileData(working),[working])
+  const originalSummary=useMemo(()=>profileData(source.data),[source.data])
+  const summary=useMemo(()=>working === source.data ? originalSummary : profileData(working),[working,source.data,originalSummary])
   const number = new Intl.NumberFormat()
   const metrics = [
-    ['Rows',working.rows.length],
-    ['Columns',working.headers.length],
-    ['Empty cells',summary.missing.reduce((sum,value)=>sum+value,0)],
-    ['Duplicate rows',summary.duplicate],
+    ['Rows',working.rows.length,source.data.rows.length],
+    ['Columns',working.headers.length,source.data.headers.length],
+    ['Empty cells',summary.missing.reduce((sum,value)=>sum+value,0),originalSummary.missing.reduce((sum,value)=>sum+value,0)],
+    ['Duplicate rows',summary.duplicate,originalSummary.duplicate],
   ] as const
 
   function load(next: typeof demoSource) {
@@ -206,7 +207,11 @@ function App() {
         <div className="export-actions"><label className="export-toggle"><input type="checkbox" checked={spreadsheet} onChange={event=>setSpreadsheet(event.target.checked)}/> Spreadsheet-safe</label>
         <button className="button primary" onClick={()=>save(source.name.replace(/\.(csv|tsv)$/i,'')+'-cleaned.csv',exportCSV(working,spreadsheet))}><Download size={17}/> Export CSV</button></div></div>
         <div className="feedback"><p role="alert">{error}</p><p role="status">{status}</p></div>
-        <dl className="metrics">{metrics.map(([label,value])=><div className="metric" key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}</dl>
+        <dl className="metrics" aria-label="Working copy compared with the original">{metrics.map(([label,value,original])=>{
+          const difference = value - original
+          const comparison = difference === 0 ? 'No change' : number.format(Math.abs(difference)) + (difference < 0 ? ' fewer' : ' more')
+          return <div className="metric" key={label}><dt>{label}</dt><dd className="metric-value">{number.format(value)}</dd><dd className="metric-comparison">Original {number.format(original)} · {comparison}</dd></div>
+        })}</dl>
         <div className="layout">
           <aside className="panel tools" aria-label="Cleaning and transformation tools">
             <h2><WandSparkles size={19}/> Cleaning rules</h2>

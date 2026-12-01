@@ -49,7 +49,8 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);flex:none
 .metric,.panel{background:white;border:1px solid var(--line);border-radius:9px}
 .metric{padding:14px 17px}
 .metric dt{color:var(--muted);font-size:.875rem;font-weight:600}
-.metric dd{font-weight:770;font-size:1.65rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.metric .metric-value{font-weight:770;font-size:1.65rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.metric-comparison{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .layout{display:grid;grid-template-columns:275px minmax(0,1fr);gap:15px;align-items:start}
 .tools{padding:17px}
 .tools h2,.preview h2{display:flex;align-items:center;gap:8px;font-size:1.06rem;letter-spacing:-.02em}
