@@ -115,6 +115,7 @@ export const dateFormats = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const
 export type DateFormat = typeof dateFormats[number]
 
 export type Transform =
+  | {kind:'deduplicateBy'; column:number; keep:'first'|'last'}
   | {kind:'combine'; column:number; right:number; name:string; separator:string}
   | {kind:'split'; column:number; separator:string; leftName:string; rightName:string}
   | {kind:'date'; column:number; format:DateFormat}
@@ -187,6 +188,21 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'deduplicateBy') {
+    const retained = new Map<string,number>()
+    rows.forEach((row,index) => {
+      const key = row[change.column].trim()
+      if (key && (change.keep === 'last' || !retained.has(key))) retained.set(key,index)
+    })
+    const next = rows.filter((row,index) => {
+      const key = row[change.column].trim()
+      return !key || retained.get(key) === index
+    })
+    return {
+      data:{headers,rows:next},
+      audit:{operation:'Deduplicate by ' + label + ' (keep ' + change.keep + ')',affected:rows.length-next.length},
+    }
   }
   if (change.kind === 'combine') {
     const otherLabel = headers[change.right]

@@ -104,3 +104,13 @@ test('combines two columns with a separator only when both cells contain values'
   assert.throws(()=>transform(data,{...change,name:'product'}),/unique name/)
   assert.equal(data.rows[0].length,2)
 })
+test('deduplicates nonblank keys while retaining row order and blank keys', () => {
+  const data=parseCSV('id,amount\nA,10\n,20\n A ,30\na,40\n ,50\nB,60')
+  const operation={kind:'deduplicateBy',column:0,keep:'first'}
+  const first=transform(data,operation)
+  const last=transform(data,{...operation,keep:'last'})
+  assert.deepEqual(first.data.rows.map(row=>row[1]),['10','20','40','50','60'])
+  assert.deepEqual(last.data.rows.map(row=>row[1]),['20','30','40','50','60'])
+  assert.equal(first.audit.affected,1)
+  assert.equal(data.rows.length,6)
+})
