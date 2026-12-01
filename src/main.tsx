@@ -157,6 +157,10 @@ function App() {
     ['Duplicate rows',summary.duplicate,originalSummary.duplicate],
   ] as const
 
+  function downloadAnalysis(suffix:string,text:string,mime?:string) {
+    save(source.name.replace(/\.(csv|tsv)$/i,'')+suffix,text,mime)
+  }
+
   function load(next: typeof demoSource) {
     setSource(next);setHistory(startHistory(next.data));setOptions(initialOptions);setError('')
     setVersion(value=>value+1);setStatus('Loaded ' + next.name + '.')
@@ -231,7 +235,7 @@ function App() {
             </div>
             <button className="reset" disabled={!audit.length} onClick={()=>{setHistory(previous=>recordChange(previous,{data:source.data,audit:[]}));setError('');setStatus('Restored the original data.')}}><RotateCcw size={15}/> Reset changes</button>
           </aside>
-          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} spreadsheet={spreadsheet} onDownload={(suffix,text,mime)=>save(source.name.replace(/\.(csv|tsv)$/i,'')+suffix,text,mime)}/><CrossTab key={"cross-tab-" + version} data={working}/></div>
+          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} spreadsheet={spreadsheet} onDownload={downloadAnalysis}/><CrossTab key={"cross-tab-" + version} data={working} spreadsheet={spreadsheet} onDownload={downloadAnalysis}/></div>
         </div>
       </section>
     </main>

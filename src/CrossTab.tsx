@@ -1,8 +1,8 @@
 import {useMemo,useState} from 'react'
-import {Table2} from 'lucide-react'
-import {crossTab,type Dataset} from './data'
+import {Download,Table2} from 'lucide-react'
+import {crossTab,crossTabDataset,exportCSV,type Dataset} from './data'
 
-export default function CrossTab({data}: {data:Dataset}) {
+export default function CrossTab({data,spreadsheet,onDownload}: {data:Dataset;spreadsheet:boolean;onDownload:(suffix:string,text:string)=>void}) {
   const [row,setRow]=useState(0)
   const [column,setColumn]=useState(1)
   const rowIndex=Math.min(row,data.headers.length-1)
@@ -27,6 +27,9 @@ export default function CrossTab({data}: {data:Dataset}) {
             <thead><tr><th scope="col">{data.headers[rowIndex] || 'Row category'}</th>{columns.map(key=><th scope="col" key={key}>{valueLabel(key)}</th>)}</tr></thead>
             <tbody>{rows.map(item=><tr key={item.key}><th scope="row">{valueLabel(item.key)}</th>{columns.map(key=><td key={key}>{item.counts.get(key) ?? 0}</td>)}</tr>)}</tbody>
           </table>
+        </div>
+        <div className="report-action">
+          <button className="button outline" onClick={()=>onDownload('-cross-tab.csv',exportCSV(crossTabDataset(data,rowIndex,columnIndex,result),spreadsheet))}><Download size={16}/> Export cross-tab CSV</button>
         </div>
       </>}
   </details>

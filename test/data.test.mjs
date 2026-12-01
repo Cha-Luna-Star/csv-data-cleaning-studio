@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize,filterRows,crossTab} from '../src/data.ts'
+import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize,filterRows,crossTab,crossTabDataset} from '../src/data.ts'
 
 test('parses BOM, escaped quotes, CRLF, and embedded newlines', () => {
   const data = parseCSV('\uFEFFName,Notes\r\nLatte,"a ""quote"",\nb"\r\n')
@@ -161,4 +161,15 @@ test('cross-tabulates categories by count and treats blank cells as a category',
   assert.equal(result.rows[1].counts.get(''),1)
   assert.equal(result.rows[1].counts.get('Card'),undefined)
   assert.deepEqual(crossTab(parseCSV('Product,Payment'),0,1),{rows:[],columns:[]})
+})
+test('exports observed cross-tab pairs including categories beyond the preview',()=>{
+  const rows=Array.from({length:35},(_,i)=>['Product '+i,'Method '+i])
+  rows.push(['Product 0',''],['Product 0',''],['=Example','Cash'])
+  const data={headers:['Product','Payment'],rows}
+  const output=parseCSV(exportCSV(crossTabDataset(data,0,1,crossTab(data,0,1))))
+  assert.deepEqual(output.headers,['Row: Product','Column: Payment','Count'])
+  assert.equal(output.rows.length,37)
+  assert.ok(output.rows.some(row=>row[0]==='Product 34' && row[1]==='Method 34' && row[2]==='1'))
+  assert.ok(output.rows.some(row=>row[0]==='Product 0' && row[1]==='' && row[2]==='2'))
+  assert.ok(output.rows.some(row=>row[0]==="'=Example"))
 })

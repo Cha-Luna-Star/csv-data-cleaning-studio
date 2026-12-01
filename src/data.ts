@@ -447,3 +447,11 @@ export function crossTab(data:Dataset,rowColumn:number,categoryColumn:number) {
   const columns = Array.from(columnTotals).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).map(([key])=>key)
   return {rows,columns}
 }
+export function crossTabDataset(data:Dataset,rowColumn:number,categoryColumn:number,result:ReturnType<typeof crossTab>):Dataset {
+  const rowLabel=data.headers[rowColumn] || 'Unnamed column ' + (rowColumn+1)
+  const columnLabel=data.headers[categoryColumn] || 'Unnamed column ' + (categoryColumn+1)
+  return {
+    headers:['Row: ' + rowLabel,'Column: ' + columnLabel,'Count'],
+    rows:result.rows.flatMap(({key,counts})=>Array.from(counts,([category,count])=>[key,category,String(count)])),
+  }
+}
