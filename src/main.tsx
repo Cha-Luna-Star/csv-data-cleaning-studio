@@ -67,6 +67,9 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [separator,setSeparator]=useState('')
   const [joinSeparator,setJoinSeparator]=useState(' / ')
   const [keepDuplicate,setKeepDuplicate]=useState<'first'|'last'>('first')
+  const [findText,setFindText]=useState('')
+  const [replaceText,setReplaceText]=useState('')
+  const [matchMode,setMatchMode]=useState<'cell'|'substring'>('cell')
   const [leftName,setLeftName]=useState('')
   const [rightName,setRightName]=useState('')
   const needsTwoColumns = kind === 'multiply' || kind === 'combine'
@@ -76,6 +79,7 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
     const selected = Math.min(column,data.headers.length-1)
     if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
     else if (kind === 'rename') onApply({kind,column:selected,name})
+    else if (kind === 'replace') onApply({kind,column:selected,find:findText,replacement:replaceText,match:matchMode})
     else if (kind === 'deduplicateBy') onApply({kind,column:selected,keep:keepDuplicate})
     else if (kind === 'combine') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name,separator:joinSeparator})
     else if (kind === 'split') onApply({kind,column:selected,separator,leftName,rightName})
@@ -85,10 +89,16 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
     else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="deduplicateBy">Deduplicate by column</option><option value="split">Split column</option><option value="combine" disabled={data.headers.length < 2}>Combine columns</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="deduplicateBy">Deduplicate by column</option><option value="split">Split column</option><option value="combine" disabled={data.headers.length < 2}>Combine columns</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="replace">Find and replace</option><option value="case">Standardize text case</option></select></label>
     <ColumnPicker label={needsTwoColumns ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
     {needsTwoColumns && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
     {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'replace' && <>
+      <label>Match<select value={matchMode} onChange={event=>setMatchMode(event.target.value === 'substring' ? 'substring' : 'cell')}><option value="cell">Whole cell</option><option value="substring">Anywhere in cell</option></select></label>
+      <label>Find text<input required value={findText} onChange={event=>setFindText(event.target.value)}/></label>
+      <label>Replace with (optional)<input value={replaceText} onChange={event=>setReplaceText(event.target.value)}/></label>
+      <p className="helper">Matches are case-sensitive. A blank replacement removes the matching text.</p>
+    </>}
     {kind === 'deduplicateBy' && <>
       <label>Keep row<select value={keepDuplicate} onChange={event=>setKeepDuplicate(event.target.value === 'last' ? 'last' : 'first')}><option value="first">First matching row</option><option value="last">Last matching row</option></select></label>
       <p className="helper">Keeps one row per nonblank value in this column. Matches ignore surrounding spaces and respect capitalization. Undo restores removed rows.</p>

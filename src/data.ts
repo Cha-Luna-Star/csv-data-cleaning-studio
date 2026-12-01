@@ -115,6 +115,7 @@ export const dateFormats = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const
 export type DateFormat = typeof dateFormats[number]
 
 export type Transform =
+  | {kind:'replace'; column:number; find:string; replacement:string; match:'cell'|'substring'}
   | {kind:'deduplicateBy'; column:number; keep:'first'|'last'}
   | {kind:'combine'; column:number; right:number; name:string; separator:string}
   | {kind:'split'; column:number; separator:string; leftName:string; rightName:string}
@@ -188,6 +189,23 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'replace') {
+    if (!change.find) throw Error('Enter text to find.')
+    let affected = 0
+    const next = rows.map(row => {
+      const cell = row[change.column]
+      const value = change.match === 'cell'
+        ? cell === change.find ? change.replacement : cell
+        : cell.replaceAll(change.find, () => change.replacement)
+      if (value === cell) return row
+      affected++
+      return row.map((entry,index) => index === change.column ? value : entry)
+    })
+    return {
+      data:{headers,rows:next},
+      audit:{operation:'Find and replace in ' + label + (change.match === 'cell' ? ' (whole cell)' : ' (substring)'),affected},
+    }
   }
   if (change.kind === 'deduplicateBy') {
     const retained = new Map<string,number>()

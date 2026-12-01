@@ -128,3 +128,16 @@ test('calculates group medians for odd and even counts and preserves unavailable
   assert.deepEqual(lookup('maximum'),{Odd:99,Even:10,Empty:null})
   assert.equal(summarize(data,0,'median',1).skipped,2)
 })
+test('replaces whole cells or every literal substring in one column', () => {
+  const data=parseCSV('product,notes\nCoffee,Coffee\nIced Coffee Coffee,Cold\ncoffee,')
+  const change={kind:'replace',column:0,find:'Coffee',replacement:'Latte',match:'cell'}
+  const exact=transform(data,change)
+  assert.deepEqual(exact.data.rows.map(row=>row[0]),['Latte','Iced Coffee Coffee','coffee'])
+  assert.equal(exact.audit.affected,1)
+  const substring=transform(data,{...change,replacement:'$&!',match:'substring'})
+  assert.deepEqual(substring.data.rows,[['$&!','Coffee'],['Iced $&! $&!','Cold'],['coffee','']])
+  assert.equal(substring.audit.affected,2)
+  assert.equal(transform(data,{...change,replacement:''}).data.rows[0][0],'')
+  assert.throws(()=>transform(data,{...change,find:''}),/text to find/)
+  assert.equal(data.rows[0][0],'Coffee')
+})
