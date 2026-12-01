@@ -29,8 +29,13 @@ function save(filename: string, text: string, mime = 'text/csv;charset=utf-8') {
 function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit:Audit[]}) {
   const [view,setView] = useState<'original'|'cleaned'>('cleaned')
   const [page,setPage] = useState(0)
+  const [query,setQuery] = useState('')
   const shown = view === 'cleaned' ? data : original
-  const last = Math.max(0,Math.ceil(shown.rows.length / pageSize)-1)
+  const search = query.trim().toLowerCase()
+  const matchingRows = useMemo(()=>shown.rows.flatMap((row,index)=>
+    !search || row.some(cell=>cell.toLowerCase().includes(search)) ? [{row,index}] : []
+  ),[shown,search])
+  const last = Math.max(0,Math.ceil(matchingRows.length / pageSize)-1)
   const current = Math.min(last,page)
   const profile = useMemo(()=>profileData(shown),[shown])
   return <section className="panel preview" aria-labelledby="preview-title">
@@ -39,12 +44,16 @@ function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit
       <button aria-pressed={view === 'original'} onClick={()=>{setView('original');setPage(0)}}>Original</button>
       <button aria-pressed={view === 'cleaned'} onClick={()=>{setView('cleaned');setPage(0)}}>Working copy</button>
     </div></div>
+    <div className="preview-search">
+      <label>Search rows<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(0)}} placeholder="Search any column"/></label>
+      <span role="status">{search && matchingRows.length + ' of ' + shown.rows.length + ' rows match'}</span>
+    </div>
     <div className="table-wrap" tabIndex={0} role="region" aria-label={view === 'original' ? 'Original rows' : 'Working rows'}>
     <table><thead><tr><th scope="col">Row</th>{shown.headers.map((label,i)=><th scope="col" key={i}>{label || 'Unnamed ' + (i+1)}</th>)}</tr></thead>
-    <tbody>{shown.rows.slice(current*pageSize,(current+1)*pageSize).map((row,i)=><tr key={i}><th scope="row">{current*pageSize+i+1}</th>{row.map((cell,j)=><td key={j}>{cell.trim() ? cell : <span className="missing">Empty</span>}</td>)}</tr>)}
-    {!shown.rows.length && <tr><td colSpan={shown.headers.length + 1}>No data rows.</td></tr>}</tbody></table>
+    <tbody>{matchingRows.slice(current*pageSize,(current+1)*pageSize).map(({row,index})=><tr key={index}><th scope="row">{index+1}</th>{row.map((cell,j)=><td key={j}>{cell.trim() ? cell : <span className="missing">Empty</span>}</td>)}</tr>)}
+    {!matchingRows.length && <tr><td colSpan={shown.headers.length + 1}>{shown.rows.length ? 'No matching rows.' : 'No data rows.'}</td></tr>}</tbody></table>
     </div>
-    <div className="pagination"><span>{shown.rows.length ? (current*pageSize+1)+'–'+Math.min((current+1)*pageSize,shown.rows.length)+' of '+shown.rows.length : '0 rows'}</span>
+    <div className="pagination"><span>{matchingRows.length ? (current*pageSize+1)+'–'+Math.min((current+1)*pageSize,matchingRows.length)+' of '+matchingRows.length : '0 rows'}</span>
     <div><button aria-label="Previous page" disabled={current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={17}/></button><button aria-label="Next page" disabled={current===last} onClick={()=>setPage(current+1)}><ChevronRight size={17}/></button></div></div>
     <details className="column-profile"><summary>Column profile</summary><ul>{shown.headers.map((header,i)=><li key={i}><span>{header || 'Unnamed ' + (i+1)}</span><span>{profile.missing[i]} empty · {profile.distinct[i]} distinct · {profile.oneTime[i]} appear once{profile.mixed[i] && ' · mixed numeric and text'}</span></li>)}</ul></details>
     <details className="column-profile"><summary>Audit log ({audit.length})</summary>{audit.length ? <ol>{audit.map((entry,i)=><li key={i}><span>{entry.operation}</span><span>{entry.affected} affected</span></li>)}</ol> : <p>No changes applied.</p>}</details>
