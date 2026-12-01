@@ -144,6 +144,8 @@ function App() {
   const [error,setError]=useState('')
   const [status,setStatus]=useState('')
   const [loading,setLoading]=useState(false)
+  const [dragging,setDragging]=useState(false)
+  const dragDepth=useRef(0)
   const [version,setVersion]=useState(0)
   const request=useRef(0)
   const fileInput=useRef<HTMLInputElement>(null)
@@ -203,14 +205,43 @@ function App() {
       <section className="hero"><div className="wrap hero-inner"><div>
         <h1>Clean and transform CSV data</h1>
         <p>Find quality issues, apply fixes, and export a clean copy. Your original file stays on your device.</p>
-      </div><div className="hero-actions">
+      </div><div className={dragging ? 'hero-actions drop-zone dragging' : 'hero-actions drop-zone'}
+        onDragEnter={event=>{
+          if (!event.dataTransfer.types.includes('Files')) return
+          event.preventDefault()
+          dragDepth.current++
+          setDragging(true)
+        }}
+        onDragOver={event=>{
+          if (!event.dataTransfer.types.includes('Files')) return
+          event.preventDefault()
+          event.dataTransfer.dropEffect='copy'
+        }}
+        onDragLeave={()=>{
+          dragDepth.current=Math.max(0,dragDepth.current-1)
+          if (!dragDepth.current) setDragging(false)
+        }}
+        onDrop={event=>{
+          if (!event.dataTransfer.types.includes('Files')) return
+          event.preventDefault()
+          dragDepth.current=0
+          setDragging(false)
+          const {files}=event.dataTransfer
+          if (files.length === 1) void importFile(files[0])
+          else {
+            request.current++
+            setLoading(false)
+            setStatus('')
+            setError('Drop one CSV or TSV file at a time.')
+          }
+        }}>
         <input ref={fileInput} type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden onChange={event=>{
           const file=event.currentTarget.files?.[0];event.currentTarget.value=''
           if(file) void importFile(file)
         }}/>
         <button className="button primary" onClick={()=>fileInput.current?.click()}><Upload size={17}/> Upload CSV or TSV</button>
         <button className="button outline" onClick={()=>{request.current++;setLoading(false);load(demoSource)}}><FlaskConical size={17}/> Load café demo</button>
-        <small>UTF-8 CSV or TSV · up to 5 MB</small>
+        <small>Or drop a UTF-8 CSV or TSV here · up to 5 MB</small>
       </div></div></section>
       <section className="wrap workspace" id="workspace" tabIndex={-1} aria-labelledby="workspace-title">
         <div className="workspace-heading"><div className="file-heading"><span className="feature-icon"><FileSpreadsheet size={21}/></span><div><h2 id="workspace-title">{source.name}</h2><p>{source.sample ? 'Synthetic café sales dataset' : (/\.tsv$/i.test(source.name) ? 'Local TSV file' : 'Local CSV file')}{loading && ' · Reading file…'}</p></div></div>

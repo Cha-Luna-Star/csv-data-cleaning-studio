@@ -114,3 +114,5 @@ footer{border-top:1px solid var(--line);background:white;color:var(--muted);font
 .cross-tab .table-wrap{border-bottom:0}
 .cross-tab table td{text-align:center;font-variant-numeric:tabular-nums}
 .cross-tab thead th:not(:first-child){text-align:center}
+.drop-zone{border:1px dashed #72968c;border-radius:8px;padding:12px}
+.drop-zone.dragging{border-color:#b3efd1;background:#254940}
