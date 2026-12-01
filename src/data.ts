@@ -115,6 +115,7 @@ export const dateFormats = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const
 export type DateFormat = typeof dateFormats[number]
 
 export type Transform =
+  | {kind:'combine'; column:number; right:number; name:string; separator:string}
   | {kind:'split'; column:number; separator:string; leftName:string; rightName:string}
   | {kind:'date'; column:number; format:DateFormat}
   | {kind:'sort'; column:number; order:'ascending'|'descending'; mode:'text'|'number'}
@@ -186,6 +187,23 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'combine') {
+    const otherLabel = headers[change.right]
+    const name = change.name.trim()
+    if (otherLabel === undefined || change.right === change.column) throw Error('Select two different columns.')
+    if (!name || headers.includes(name)) throw Error('Enter a unique name for the new column.')
+    if (headers.length >= maxColumns) throw Error('Combining would exceed the 100-column limit.')
+    let affected = 0
+    const next = rows.map(row => {
+      const combined = [row[change.column].trim(),row[change.right].trim()].filter(Boolean).join(change.separator)
+      if (combined) affected++
+      return [...row,combined]
+    })
+    return {
+      data:{headers:[...headers,name],rows:next},
+      audit:{operation:'Combine ' + label + ' and ' + otherLabel + ' into ' + name,affected},
+    }
   }
   if (change.kind === 'split') {
     const leftName = change.leftName.trim()

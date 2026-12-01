@@ -65,14 +65,17 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [sortOrder,setSortOrder]=useState<'ascending'|'descending'>('ascending')
   const [sortMode,setSortMode]=useState<'text'|'number'>('text')
   const [separator,setSeparator]=useState('')
+  const [joinSeparator,setJoinSeparator]=useState(' / ')
   const [leftName,setLeftName]=useState('')
   const [rightName,setRightName]=useState('')
-  const needsName = kind === 'rename' || kind === 'multiply'
+  const needsTwoColumns = kind === 'multiply' || kind === 'combine'
+  const needsName = kind === 'rename' || needsTwoColumns
   return <form className="transform-form" onSubmit={event=>{
     event.preventDefault()
     const selected = Math.min(column,data.headers.length-1)
     if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
     else if (kind === 'rename') onApply({kind,column:selected,name})
+    else if (kind === 'combine') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name,separator:joinSeparator})
     else if (kind === 'split') onApply({kind,column:selected,separator,leftName,rightName})
     else if (kind === 'sort') onApply({kind,column:selected,order:sortOrder,mode:sortMode})
     else if (kind === 'date') onApply({kind,column:selected,format:dateFormat})
@@ -80,10 +83,14 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
     else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="split">Split column</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
-    <ColumnPicker label={kind === 'multiply' ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
-    {kind === 'multiply' && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="split">Split column</option><option value="combine" disabled={data.headers.length < 2}>Combine columns</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
+    <ColumnPicker label={needsTwoColumns ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
+    {needsTwoColumns && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
     {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'combine' && <>
+      <label>Separator (optional)<input maxLength={40} value={joinSeparator} onChange={event=>setJoinSeparator(event.target.value)}/></label>
+      <p className="helper">The separator appears only when both cells contain a value. The original columns stay in the working copy.</p>
+    </>}
     {kind === 'split' && <>
       <label>Separator<input required maxLength={40} value={separator} onChange={event=>setSeparator(event.target.value)} placeholder="/"/></label>
       <label>First new column<input required maxLength={100} value={leftName} onChange={event=>setLeftName(event.target.value)}/></label>

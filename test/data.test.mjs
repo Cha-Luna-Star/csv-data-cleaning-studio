@@ -92,3 +92,15 @@ test('splits at the first literal separator, preserves source values, and valida
   assert.throws(()=>transform(data,{...change,separator:''}),/separator/)
   assert.equal(data.rows[0].length,2)
 })
+test('combines two columns with a separator only when both cells contain values', () => {
+  const data=parseCSV('category,product\n Coffee , Latte\nPastry,\n,Croissant\n,')
+  const change={kind:'combine',column:0,right:1,name:'Item',separator:' / '}
+  const result=transform(data,change)
+  assert.deepEqual(result.data.headers,['category','product','Item'])
+  assert.deepEqual(result.data.rows.map(row=>row.at(-1)),['Coffee / Latte','Pastry','Croissant',''])
+  assert.equal(result.audit.affected,3)
+  assert.equal(transform(data,{...change,separator:''}).data.rows[0].at(-1),'CoffeeLatte')
+  assert.throws(()=>transform(data,{...change,right:0}),/different columns/)
+  assert.throws(()=>transform(data,{...change,name:'product'}),/unique name/)
+  assert.equal(data.rows[0].length,2)
+})
