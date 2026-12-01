@@ -58,3 +58,13 @@ test('fills only blanks and normalizes text casing in the selected column', () =
   assert.equal(cased.audit.affected,3)
   assert.equal(data.rows[0][1],'')
 })
+test('normalizes selected date formats without guessing and rejects impossible dates', () => {
+  const data=parseCSV('date\n03/04/2026\n29/02/2024\n""')
+  const converted=transform(data,{kind:'date',column:0,format:'DD/MM/YYYY'})
+  assert.deepEqual(converted.data.rows,[['2026-04-03'],['2024-02-29'],['']])
+  assert.equal(converted.audit.affected,2)
+  assert.equal(transform(parseCSV('date\n03/04/2026'),{kind:'date',column:0,format:'MM/DD/YYYY'}).data.rows[0][0],'2026-03-04')
+  assert.throws(()=>transform(parseCSV('date\n2024-02-29\n1900-02-29'),{kind:'date',column:0,format:'YYYY-MM-DD'}),/Row 2/)
+  assert.throws(()=>transform(parseCSV('date\n31/04/2026'),{kind:'date',column:0,format:'DD/MM/YYYY'}),/not a valid date/)
+  assert.equal(data.rows[0][0],'03/04/2026')
+})

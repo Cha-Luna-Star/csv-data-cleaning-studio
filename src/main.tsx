@@ -1,8 +1,8 @@
 import { StrictMode, useMemo, useRef, useState } from 'react'
 import {createRoot} from 'react-dom/client'
 import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, Undo2, Redo2, ListFilter, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
-import {cleanData,demo,exportCSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
-import type {Audit,Dataset,Options,RowFilter as FilterRule,Transform} from './data'
+import {cleanData,dateFormats,demo,exportCSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
+import type {Audit,Dataset,DateFormat,Options,RowFilter as FilterRule,Transform} from './data'
 import GroupSummary from './GroupSummary'
 import RowFilter from './RowFilter'
 import { recordChange, redoChange, startHistory, undoChange } from './history'
@@ -61,20 +61,26 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [name,setName]=useState('')
   const [replacement,setReplacement]=useState('')
   const [casing,setCasing]=useState<'lower'|'upper'>('lower')
+  const [dateFormat,setDateFormat]=useState<DateFormat>('YYYY-MM-DD')
   const needsName = kind === 'rename' || kind === 'multiply'
   return <form className="transform-form" onSubmit={event=>{
     event.preventDefault()
     const selected = Math.min(column,data.headers.length-1)
     if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
     else if (kind === 'rename') onApply({kind,column:selected,name})
+    else if (kind === 'date') onApply({kind,column:selected,format:dateFormat})
     else if (kind === 'fill') onApply({kind,column:selected,replacement})
     else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
     <ColumnPicker label={kind === 'multiply' ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
     {kind === 'multiply' && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
     {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'date' && <>
+      <label>Source date format<select value={dateFormat} onChange={event=>setDateFormat(event.target.value as DateFormat)}>{dateFormats.map(format=><option key={format}>{format}</option>)}</select></label>
+      <p className="helper">Converts dates to YYYY-MM-DD. Blanks stay as they are. Invalid dates stop the whole transform.</p>
+    </>}
     {kind === 'fill' && <label>Replacement value<input required value={replacement} onChange={event=>setReplacement(event.target.value)}/></label>}
     {kind === 'case' && <label>Text case<select value={casing} onChange={event=>setCasing(event.target.value === 'upper' ? 'upper' : 'lower')}><option value="lower">Lowercase</option><option value="upper">Uppercase</option></select></label>}
     {kind === 'number' && <p className="helper">Converts plain numbers and removes leading zeros. Leave identifier columns as text.</p>}

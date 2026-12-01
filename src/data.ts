@@ -111,12 +111,30 @@ export function cleanData(data: Dataset, options: Options) {
   return {data:{headers,rows},audit}
 }
 
+export const dateFormats = ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] as const
+export type DateFormat = typeof dateFormats[number]
+
 export type Transform =
+  | {kind:'date'; column:number; format:DateFormat}
   | {kind:'rename'; column:number; name:string}
   | {kind:'remove' | 'number'; column:number}
   | {kind:'multiply'; column:number; right:number; name:string}
   | {kind:'fill'; column:number; replacement:string}
   | {kind:'case'; column:number; casing:'lower' | 'upper'}
+
+function normalizeDate(value:string, format:DateFormat) {
+  const match = format === 'YYYY-MM-DD'
+    ? /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value)
+    : /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)
+  if (!match) return null
+  const [first,second,third] = match.slice(1).map(Number)
+  const [year,month,day] = format === 'YYYY-MM-DD' ? [first,second,third] : format === 'DD/MM/YYYY' ? [third,second,first] : [third,first,second]
+  if (year < 1 || month < 1 || month > 12 || day < 1) return null
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const monthLengths = [31,leap ? 29 : 28,31,30,31,30,31,31,30,31,30,31]
+  if (day > monthLengths[month-1]) return null
+  return [String(year).padStart(4,'0'),String(month).padStart(2,'0'),String(day).padStart(2,'0')].join('-')
+}
 
 function readNumber(value: string) {
   const text = value.trim()
@@ -166,6 +184,19 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'date') {
+    let affected = 0
+    const next = rows.map((row,index) => {
+      const cell = row[change.column]
+      if (!cell.trim()) return row
+      const normalized = normalizeDate(cell.trim(),change.format)
+      if (normalized === null) throw Error('Row ' + (index + 1) + ' is not a valid date in ' + change.format + '. No dates were changed.')
+      if (normalized === cell) return row
+      affected++
+      return row.map((value,i) => i === change.column ? normalized : value)
+    })
+    return {data:{headers,rows:next},audit:{operation:'Normalize dates in ' + label + ' from ' + change.format,affected}}
   }
   let affected = 0
   const next = rows.map((row,i) => row.map((cell,j) => {
