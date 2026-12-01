@@ -6,7 +6,7 @@ export const maxBytes = 5 * 1024 * 1024
 const maxRows = 25000
 const maxColumns = 100
 
-export function parseCSV(input: string): Dataset {
+export function parseCSV(input: string, delimiter: ',' | '\t' = ','): Dataset {
   const csv = input.replace(/^\uFEFF/, '')
   const records: string[][] = []
   let row: string[] = []
@@ -36,7 +36,7 @@ export function parseCSV(input: string): Dataset {
       else cell += char
       continue
     }
-    if (char === ',') saveCell()
+    if (char === delimiter) saveCell()
     else if (char === '\r' || char === '\n') {
       saveRow()
       if (char === '\r' && csv[i + 1] === '\n') i++

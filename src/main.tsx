@@ -149,11 +149,13 @@ function App() {
     const id=++request.current
     setError('');setStatus('');setLoading(true)
     try {
-      if (file.size > maxBytes) throw Error('Choose a CSV file under 5 MB.')
+      const extension = file.name.match(/\.(csv|tsv)$/i)?.[1].toLowerCase()
+      if (!extension) throw Error('Choose a file with a .csv or .tsv extension.')
+      if (file.size > maxBytes) throw Error('Choose a CSV or TSV file under 5 MB.')
       const input = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
-      if (request.current === id) load({data:parseCSV(input),name:file.name,sample:false})
+      if (request.current === id) load({data:parseCSV(input,extension === 'tsv' ? '\t' : ','),name:file.name,sample:false})
     } catch (issue) {
-      if (request.current === id) setError(issue instanceof TypeError ? 'Choose a CSV saved with UTF-8 encoding.' : (issue as Error).message)
+      if (request.current === id) setError(issue instanceof TypeError ? 'Choose a CSV or TSV saved with UTF-8 encoding.' : (issue as Error).message)
     } finally {
       if (request.current === id) setLoading(false)
     }
@@ -181,18 +183,18 @@ function App() {
         <h1>Clean and transform CSV data</h1>
         <p>Find quality issues, apply fixes, and export a clean copy. Your original file stays on your device.</p>
       </div><div className="hero-actions">
-        <input ref={fileInput} type="file" accept=".csv,text/csv" hidden onChange={event=>{
+        <input ref={fileInput} type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" hidden onChange={event=>{
           const file=event.currentTarget.files?.[0];event.currentTarget.value=''
           if(file) void importFile(file)
         }}/>
-        <button className="button primary" onClick={()=>fileInput.current?.click()}><Upload size={17}/> Upload CSV</button>
+        <button className="button primary" onClick={()=>fileInput.current?.click()}><Upload size={17}/> Upload CSV or TSV</button>
         <button className="button outline" onClick={()=>{request.current++;setLoading(false);load(demoSource)}}><FlaskConical size={17}/> Load café demo</button>
-        <small>UTF-8 CSV · up to 5 MB</small>
+        <small>UTF-8 CSV or TSV · up to 5 MB</small>
       </div></div></section>
       <section className="wrap workspace" id="workspace" tabIndex={-1} aria-labelledby="workspace-title">
-        <div className="workspace-heading"><div className="file-heading"><span className="feature-icon"><FileSpreadsheet size={21}/></span><div><h2 id="workspace-title">{source.name}</h2><p>{source.sample ? 'Synthetic café sales dataset' : 'Local CSV file'}{loading && ' · Reading file…'}</p></div></div>
+        <div className="workspace-heading"><div className="file-heading"><span className="feature-icon"><FileSpreadsheet size={21}/></span><div><h2 id="workspace-title">{source.name}</h2><p>{source.sample ? 'Synthetic café sales dataset' : (/\.tsv$/i.test(source.name) ? 'Local TSV file' : 'Local CSV file')}{loading && ' · Reading file…'}</p></div></div>
         <div className="export-actions"><label className="export-toggle"><input type="checkbox" checked={spreadsheet} onChange={event=>setSpreadsheet(event.target.checked)}/> Spreadsheet-safe</label>
-        <button className="button primary" onClick={()=>save(source.name.replace(/\.csv$/i,'')+'-cleaned.csv',exportCSV(working,spreadsheet))}><Download size={17}/> Export CSV</button></div></div>
+        <button className="button primary" onClick={()=>save(source.name.replace(/\.(csv|tsv)$/i,'')+'-cleaned.csv',exportCSV(working,spreadsheet))}><Download size={17}/> Export CSV</button></div></div>
         <div className="feedback"><p role="alert">{error}</p><p role="status">{status}</p></div>
         <dl className="metrics">{metrics.map(([label,value])=><div className="metric" key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}</dl>
         <div className="layout">
@@ -208,7 +210,7 @@ function App() {
             </div>
             <button className="reset" disabled={!audit.length} onClick={()=>{setHistory(previous=>recordChange(previous,{data:source.data,audit:[]}));setError('');setStatus('Restored the original data.')}}><RotateCcw size={15}/> Reset changes</button>
           </aside>
-          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} onDownload={text=>save(source.name.replace(/\.csv$/i,'')+'-analysis.txt',text,'text/plain;charset=utf-8')}/></div>
+          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} onDownload={text=>save(source.name.replace(/\.(csv|tsv)$/i,'')+'-analysis.txt',text,'text/plain;charset=utf-8')}/></div>
         </div>
       </section>
     </main>

@@ -21,7 +21,7 @@ Open the local URL Vite prints. Use `npm.cmd test` for the data engine tests and
 4. In **Group summary**, group by product and choose **Sum** on the revenue column to compare product totals. Missing or nonnumeric values are excluded and counted separately.
 5. Compare the working copy with the original, open the audit log, and export the result.
 
-Uploads are UTF-8, comma-separated files with a header row and a consistent column count, up to 5 MB, 25,000 rows, and 100 columns. The parser handles quoted fields, commas inside quotes, and escaped quotes. Cleaning and transforms run on a working copy in browser memory. Refreshing clears the session. No server receives the file.
+Uploads are UTF-8 CSV or TSV files with a header row and a consistent column count, up to 5 MB, 25,000 rows, and 100 columns. The extension selects the delimiter: commas for .csv and tabs for .tsv. Quoted fields can contain delimiters and escaped quotes. The studio exports cleaned data as comma-separated CSV. Cleaning and transforms run on a working copy in browser memory. Refreshing clears the session. No server receives the file.
 
 Spreadsheet-safe export is on by default. It prefixes formula-like text with an apostrophe to keep it as text when opened in spreadsheet software. Turn it off only if you need the exact working cell values for another tool.
 

@@ -114,3 +114,9 @@ test('deduplicates nonblank keys while retaining row order and blank keys', () =
   assert.equal(first.audit.affected,1)
   assert.equal(data.rows.length,6)
 })
+test('imports quoted tab-separated fields without treating commas as delimiters', () => {
+  const data=parseCSV('Name\tNotes\r\n"Cookie, chocolate"\t"contains\ta tab"\r\nTea\tplain, unquoted','\t')
+  assert.deepEqual(data,{headers:['Name','Notes'],rows:[['Cookie, chocolate','contains\ta tab'],['Tea','plain, unquoted']]})
+  assert.deepEqual(parseCSV(exportCSV(data)),data)
+  assert.throws(()=>parseCSV('a\tb\n1\t2\t3','\t'),/Expected 2/)
+})
