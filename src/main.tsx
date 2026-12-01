@@ -62,21 +62,29 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [replacement,setReplacement]=useState('')
   const [casing,setCasing]=useState<'lower'|'upper'>('lower')
   const [dateFormat,setDateFormat]=useState<DateFormat>('YYYY-MM-DD')
+  const [sortOrder,setSortOrder]=useState<'ascending'|'descending'>('ascending')
+  const [sortMode,setSortMode]=useState<'text'|'number'>('text')
   const needsName = kind === 'rename' || kind === 'multiply'
   return <form className="transform-form" onSubmit={event=>{
     event.preventDefault()
     const selected = Math.min(column,data.headers.length-1)
     if (kind === 'multiply') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name})
     else if (kind === 'rename') onApply({kind,column:selected,name})
+    else if (kind === 'sort') onApply({kind,column:selected,order:sortOrder,mode:sortMode})
     else if (kind === 'date') onApply({kind,column:selected,format:dateFormat})
     else if (kind === 'fill') onApply({kind,column:selected,replacement})
     else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Transform['kind'])}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="multiply">Multiply two columns</option><option value="fill">Fill blank cells</option><option value="case">Standardize text case</option></select></label>
     <ColumnPicker label={kind === 'multiply' ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
     {kind === 'multiply' && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
     {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'multiply' ? 'revenue' : 'Column name'}/></label>}
+    {kind === 'sort' && <>
+      <label>Sort as<select value={sortMode} onChange={event=>setSortMode(event.target.value === 'number' ? 'number' : 'text')}><option value="text">Text</option><option value="number">Number</option></select></label>
+      <label>Direction<select value={sortOrder} onChange={event=>setSortOrder(event.target.value === 'descending' ? 'descending' : 'ascending')}><option value="ascending">Ascending</option><option value="descending">Descending</option></select></label>
+      <p className="helper">Blank cells sort last. Ties keep their current row order.</p>
+    </>}
     {kind === 'date' && <>
       <label>Source date format<select value={dateFormat} onChange={event=>setDateFormat(event.target.value as DateFormat)}>{dateFormats.map(format=><option key={format}>{format}</option>)}</select></label>
       <p className="helper">Converts dates to YYYY-MM-DD. Blanks stay as they are. Invalid dates stop the whole transform.</p>

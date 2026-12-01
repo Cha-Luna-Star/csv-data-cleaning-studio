@@ -116,6 +116,7 @@ export type DateFormat = typeof dateFormats[number]
 
 export type Transform =
   | {kind:'date'; column:number; format:DateFormat}
+  | {kind:'sort'; column:number; order:'ascending'|'descending'; mode:'text'|'number'}
   | {kind:'rename'; column:number; name:string}
   | {kind:'remove' | 'number'; column:number}
   | {kind:'multiply'; column:number; right:number; name:string}
@@ -184,6 +185,28 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'sort') {
+    const collator = new Intl.Collator('en',{sensitivity:'base',numeric:true})
+    const ordered = rows.map((row,index) => {
+      const cell = row[change.column].trim()
+      const value = cell && change.mode === 'number' ? readNumber(cell) : cell || null
+      if (cell && value === null) throw Error('Row ' + (index + 1) + ' contains a value that is not a plain number.')
+      return {row,index,value}
+    })
+    const direction = change.order === 'ascending' ? 1 : -1
+    ordered.sort((a,b) => {
+      if (a.value === null) return b.value === null ? 0 : 1
+      if (b.value === null) return -1
+      const compared = typeof a.value === 'number' && typeof b.value === 'number'
+        ? a.value - b.value
+        : collator.compare(String(a.value),String(b.value))
+      return direction * compared
+    })
+    return {
+      data:{headers,rows:ordered.map(item=>item.row)},
+      audit:{operation:'Sort ' + label + ' (' + change.mode + ', ' + change.order + ')',affected:ordered.filter((item,index)=>item.index !== index).length},
+    }
   }
   if (change.kind === 'date') {
     let affected = 0

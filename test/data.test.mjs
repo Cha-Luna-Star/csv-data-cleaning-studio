@@ -68,3 +68,12 @@ test('normalizes selected date formats without guessing and rejects impossible d
   assert.throws(()=>transform(parseCSV('date\n31/04/2026'),{kind:'date',column:0,format:'DD/MM/YYYY'}),/not a valid date/)
   assert.equal(data.rows[0][0],'03/04/2026')
 })
+test('sorts rows stably with blanks last and audits moved rows', () => {
+  const data=parseCSV('product,revenue\nCoffee,2\nLatte,10\nCake,10\nTea,')
+  const result=transform(data,{kind:'sort',column:1,mode:'number',order:'descending'})
+  assert.deepEqual(result.data.rows.map(row=>row[0]),['Latte','Cake','Coffee','Tea'])
+  assert.equal(result.audit.affected,3)
+  assert.deepEqual(transform(data,{kind:'sort',column:0,mode:'text',order:'ascending'}).data.rows.map(row=>row[0]),['Cake','Coffee','Latte','Tea'])
+  assert.throws(()=>transform(data,{kind:'sort',column:0,mode:'number',order:'ascending'}),/plain number/)
+  assert.equal(data.rows[0][0],'Coffee')
+})
