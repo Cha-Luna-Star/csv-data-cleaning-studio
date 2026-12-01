@@ -4,6 +4,7 @@ import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, Sl
 import {arithmetic,cleanData,dateFormats,demo,exportCSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
 import type {ArithmeticOperator,Audit,Dataset,DateFormat,Options,RowFilter as FilterRule,Transform} from './data'
 import GroupSummary from './GroupSummary'
+import CrossTab from './CrossTab'
 import RowFilter from './RowFilter'
 import { recordChange, redoChange, startHistory, undoChange } from './history'
 import './style.css'
@@ -230,7 +231,7 @@ function App() {
             </div>
             <button className="reset" disabled={!audit.length} onClick={()=>{setHistory(previous=>recordChange(previous,{data:source.data,audit:[]}));setError('');setStatus('Restored the original data.')}}><RotateCcw size={15}/> Reset changes</button>
           </aside>
-          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} spreadsheet={spreadsheet} onDownload={(suffix,text,mime)=>save(source.name.replace(/\.(csv|tsv)$/i,'')+suffix,text,mime)}/></div>
+          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} spreadsheet={spreadsheet} onDownload={(suffix,text,mime)=>save(source.name.replace(/\.(csv|tsv)$/i,'')+suffix,text,mime)}/><CrossTab key={"cross-tab-" + version} data={working}/></div>
         </div>
       </section>
     </main>

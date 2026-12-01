@@ -108,3 +108,9 @@ footer{border-top:1px solid var(--line);background:white;color:var(--muted);font
 .history-actions{display:flex;gap:8px;margin-top:14px}
 .history-actions .button{flex:1}
 .report-action{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.cross-tab{overflow:hidden}
+.cross-tab summary{padding:14px 16px;color:var(--accent)}
+.cross-tab summary svg{display:inline-block;vertical-align:middle;margin:0 5px}
+.cross-tab .table-wrap{border-bottom:0}
+.cross-tab table td{text-align:center;font-variant-numeric:tabular-nums}
+.cross-tab thead th:not(:first-child){text-align:center}

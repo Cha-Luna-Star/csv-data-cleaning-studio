@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize,filterRows} from '../src/data.ts'
+import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize,filterRows,crossTab} from '../src/data.ts'
 
 test('parses BOM, escaped quotes, CRLF, and embedded newlines', () => {
   const data = parseCSV('\uFEFFName,Notes\r\nLatte,"a ""quote"",\nb"\r\n')
@@ -151,4 +151,14 @@ test('calculates addition, subtraction, multiplication, and division without cha
   }
   assert.throws(()=>transform(parseCSV('a,b\n1,2\n3,0'),{...change,operator:'divide'}),/Row 2 divides by zero/)
   assert.equal(data.rows[0].length,2)
+})
+test('cross-tabulates categories by count and treats blank cells as a category',()=>{
+  const data=parseCSV('Product,Payment\nLatte,Card\nLatte,Card\nLatte,Cash\nTea,\nTea,Cash')
+  const result=crossTab(data,0,1)
+  assert.deepEqual(result.columns,['Card','Cash',''])
+  assert.deepEqual(result.rows.map(({key,total})=>[key,total]),[['Latte',3],['Tea',2]])
+  assert.equal(result.rows[0].counts.get('Card'),2)
+  assert.equal(result.rows[1].counts.get(''),1)
+  assert.equal(result.rows[1].counts.get('Card'),undefined)
+  assert.deepEqual(crossTab(parseCSV('Product,Payment'),0,1),{rows:[],columns:[]})
 })

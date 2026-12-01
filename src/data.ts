@@ -427,3 +427,23 @@ export function filterRows(data: Dataset, rule: RowFilter): {data: Dataset; audi
   const criterion = rule.operation === 'blank' || rule.operation === 'filled' ? '' : ' ' + input
   return {data:{headers:data.headers,rows},audit:{operation:'Keep rows where ' + (header || 'column ' + (rule.column + 1)) + ' ' + conditions[rule.operation] + criterion,affected:data.rows.length - rows.length}}
 }
+export function crossTab(data:Dataset,rowColumn:number,categoryColumn:number) {
+  const grouped = new Map<string, {counts:Map<string,number>;total:number}>()
+  const columnTotals = new Map<string,number>()
+  for (const row of data.rows) {
+    const rowKey = row[rowColumn].trim() ? row[rowColumn] : ''
+    const columnKey = row[categoryColumn].trim() ? row[categoryColumn] : ''
+    let group = grouped.get(rowKey)
+    if (!group) {
+      group = {counts:new Map(),total:0}
+      grouped.set(rowKey,group)
+    }
+    group.counts.set(columnKey,(group.counts.get(columnKey) ?? 0)+1)
+    group.total++
+    columnTotals.set(columnKey,(columnTotals.get(columnKey) ?? 0)+1)
+  }
+  const rows = Array.from(grouped,([key,item])=>({key,...item}))
+  rows.sort((a,b)=>b.total-a.total || a.key.localeCompare(b.key))
+  const columns = Array.from(columnTotals).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).map(([key])=>key)
+  return {rows,columns}
+}
