@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildReport} from '../src/report.ts'
-import {parseCSV,profileData,summarize} from '../src/data.ts'
+import {buildGroupedDataset,buildReport} from '../src/report.ts'
+import {exportCSV,parseCSV,profileData,summarize} from '../src/data.ts'
 
 test('includes current quality checks, audit entries and all grouped results',()=>{
   const data=parseCSV('Product,Revenue\nLatte,30\nLatte,\nTea,20')
@@ -14,4 +14,14 @@ test('includes current quality checks, audit entries and all grouped results',()
   assert.match(result,/blank or nonnumeric\): 1/)
   assert.match(result,/"Latte": 30/)
   assert.match(result,/"Tea": 20/)
+})
+
+test('exports every grouped result as a spreadsheet-safe CSV with blank unavailable values',()=>{
+  const data=parseCSV('Product,Revenue\n"Coffee, iced",12.5\n=Tea,2\nCake,')
+  const summary={groupIndex:0,valueIndex:1,operation:'sum',...summarize(data,0,'sum',1)}
+  const csv=exportCSV(buildGroupedDataset(data,summary))
+  assert.deepEqual(parseCSV(csv),{
+    headers:['Product','Sum of Revenue'],
+    rows:[['Coffee, iced','12.5'],["'=Tea",'2'],['Cake','']],
+  })
 })

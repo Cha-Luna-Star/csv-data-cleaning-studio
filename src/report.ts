@@ -42,3 +42,13 @@ export function buildReport({source,sample,data,profile,audit,summary}:Report) {
   ]
   return lines.join('\n') + '\n'
 }
+
+export function buildGroupedDataset(data:Dataset, summary:Report['summary']):Dataset {
+  const groupLabel = header(data,summary.groupIndex)
+  const calculation = operationNames[summary.operation]
+  const resultLabel = summary.operation === 'count' ? calculation : calculation + ' of ' + header(data,summary.valueIndex)
+  return {
+    headers:[groupLabel === resultLabel ? 'Group: ' + groupLabel : groupLabel, resultLabel],
+    rows:summary.groups.map(group=>[group.key, group.value === null ? '' : String(group.value)]),
+  }
+}

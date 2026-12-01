@@ -210,7 +210,7 @@ function App() {
             </div>
             <button className="reset" disabled={!audit.length} onClick={()=>{setHistory(previous=>recordChange(previous,{data:source.data,audit:[]}));setError('');setStatus('Restored the original data.')}}><RotateCcw size={15}/> Reset changes</button>
           </aside>
-          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} onDownload={text=>save(source.name.replace(/\.(csv|tsv)$/i,'')+'-analysis.txt',text,'text/plain;charset=utf-8')}/></div>
+          <div className="analysis-stack"><DataPreview key={version} data={working} original={source.data} audit={audit}/><GroupSummary key={"summary-" + version} data={working} source={source.name} sample={source.sample} audit={audit} profile={summary} spreadsheet={spreadsheet} onDownload={(suffix,text,mime)=>save(source.name.replace(/\.(csv|tsv)$/i,'')+suffix,text,mime)}/></div>
         </div>
       </section>
     </main>

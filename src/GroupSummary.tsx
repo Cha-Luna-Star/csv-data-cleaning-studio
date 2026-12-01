@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import { ChartNoAxesColumnIncreasing, Download } from 'lucide-react'
-import { summarize, type Audit, type Dataset, type SummaryOperation, type profileData } from './data'
-import { buildReport } from './report'
+import { exportCSV, summarize, type Audit, type Dataset, type SummaryOperation, type profileData } from './data'
+import { buildGroupedDataset, buildReport } from './report'
 
 const operations: Record<SummaryOperation, string> = {count:'Count rows',sum:'Sum',average:'Average',minimum:'Minimum',maximum:'Maximum',median:'Median'}
 const format = new Intl.NumberFormat(undefined,{maximumSignificantDigits:10})
 
-type Props = {data:Dataset;source:string;sample:boolean;audit:Audit[];profile:ReturnType<typeof profileData>;onDownload:(text:string)=>void}
+type Props = {data:Dataset;source:string;sample:boolean;audit:Audit[];profile:ReturnType<typeof profileData>;spreadsheet:boolean;onDownload:(suffix:string,text:string,mime?:string)=>void}
 
-export default function GroupSummary({data,source,sample,audit,profile,onDownload}:Props) {
+export default function GroupSummary({data,source,sample,audit,profile,spreadsheet,onDownload}:Props) {
   const [group,setGroup] = useState(0)
   const [value,setValue] = useState(0)
   const [operation,setOperation] = useState<SummaryOperation>('count')
@@ -16,6 +16,7 @@ export default function GroupSummary({data,source,sample,audit,profile,onDownloa
   const groupIndex = Math.min(group,data.headers.length-1)
   const valueIndex = Math.min(value,data.headers.length-1)
   const summary = useMemo(()=>summarize(data,groupIndex,operation,valueIndex),[data,groupIndex,operation,valueIndex])
+  const selectedSummary = {...summary,groupIndex,valueIndex,operation}
   const shown = showAll ? summary.groups : summary.groups.slice(0,10)
   const maxAbs = summary.groups.reduce((max,item)=>Math.max(max,Math.abs(item.value ?? 0)),0)
   const options = data.headers.map((header,i)=><option key={i} value={i}>{header || 'Unnamed ' + (i+1)}</option>)
@@ -36,6 +37,9 @@ export default function GroupSummary({data,source,sample,audit,profile,onDownloa
         </div></td></tr>) : <tr><td colSpan={2}>No rows to group.</td></tr>}</tbody></table>
     </div>
     {summary.groups.length > 10 && <button className="button outline show-groups" onClick={()=>setShowAll(!showAll)}>{showAll ? 'Show top 10' : 'Show all ' + summary.groups.length + ' groups'}</button>}
-    <div className="report-action"><button className="button outline" onClick={()=>onDownload(buildReport({source,sample,data,profile,audit,summary:{...summary,groupIndex,valueIndex,operation}}))}><Download size={16}/> Download report</button></div>
+    <div className="report-action">
+      <button className="button outline" onClick={()=>onDownload('-summary.csv',exportCSV(buildGroupedDataset(data,selectedSummary),spreadsheet))}><Download size={16}/> Export summary CSV</button>
+      <button className="button outline" onClick={()=>onDownload('-analysis.txt',buildReport({source,sample,data,profile,audit,summary:selectedSummary}),'text/plain;charset=utf-8')}><Download size={16}/> Download report</button>
+    </div>
   </section>
 }
