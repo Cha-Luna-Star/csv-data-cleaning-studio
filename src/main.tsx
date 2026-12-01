@@ -46,7 +46,7 @@ function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit
     </div>
     <div className="pagination"><span>{shown.rows.length ? (current*pageSize+1)+'–'+Math.min((current+1)*pageSize,shown.rows.length)+' of '+shown.rows.length : '0 rows'}</span>
     <div><button aria-label="Previous page" disabled={current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={17}/></button><button aria-label="Next page" disabled={current===last} onClick={()=>setPage(current+1)}><ChevronRight size={17}/></button></div></div>
-    <details className="column-profile"><summary>Column profile</summary><ul>{shown.headers.map((header,i)=><li key={i}><span>{header || 'Unnamed ' + (i+1)}</span><span>{profile.missing[i]} empty{profile.mixed[i] && ' · mixed numeric and text'}</span></li>)}</ul></details>
+    <details className="column-profile"><summary>Column profile</summary><ul>{shown.headers.map((header,i)=><li key={i}><span>{header || 'Unnamed ' + (i+1)}</span><span>{profile.missing[i]} empty · {profile.distinct[i]} distinct · {profile.oneTime[i]} appear once{profile.mixed[i] && ' · mixed numeric and text'}</span></li>)}</ul></details>
     <details className="column-profile"><summary>Audit log ({audit.length})</summary>{audit.length ? <ol>{audit.map((entry,i)=><li key={i}><span>{entry.operation}</span><span>{entry.affected} affected</span></li>)}</ol> : <p>No changes applied.</p>}</details>
   </section>
 }

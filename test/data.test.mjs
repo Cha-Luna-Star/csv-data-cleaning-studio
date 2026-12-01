@@ -173,3 +173,11 @@ test('exports observed cross-tab pairs including categories beyond the preview',
   assert.ok(output.rows.some(row=>row[0]==='Product 0' && row[1]==='' && row[2]==='2'))
   assert.ok(output.rows.some(row=>row[0]==="'=Example"))
 })
+test('counts distinct and one-time nonblank values after trimming with case preserved',()=>{
+  const data=parseCSV('Product,Amount\n Latte ,1\nLatte,text\nlatte,1\n,\n ,')
+  const {missing,distinct,oneTime,mixed}=profileData(data)
+  assert.deepEqual(missing,[2,2])
+  assert.deepEqual(distinct,[2,2])
+  assert.deepEqual(oneTime,[1,1])
+  assert.deepEqual(mixed,[false,true])
+})

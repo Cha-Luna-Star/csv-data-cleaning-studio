@@ -1,6 +1,6 @@
-import type { Audit, Dataset, SummaryOperation } from './data'
+import type { Audit, Dataset, SummaryOperation, profileData } from './data'
 
-type Profile = {missing:number[]; duplicate:number; mixed:boolean[]}
+type Profile = ReturnType<typeof profileData>
 type Group = {key:string; value:number | null}
 type Report = {
   source: string
@@ -29,7 +29,7 @@ export function buildReport({source,sample,data,profile,audit,summary}:Report) {
     'Exact duplicate rows: ' + profile.duplicate,
     '',
     'Column quality',
-    ...data.headers.map((_,i)=>'- ' + header(data,i) + ': ' + profile.missing[i] + ' empty' + (profile.mixed[i] ? '; mixed numeric and text' : '')),
+    ...data.headers.map((_,i)=>'- ' + header(data,i) + ': ' + profile.missing[i] + ' empty; ' + profile.distinct[i] + ' distinct; ' + profile.oneTime[i] + ' appear once' + (profile.mixed[i] ? '; mixed numeric and text' : '')),
     '',
     'Audit log',
     ...(audit.length ? audit.map(entry=>'- ' + oneLine(entry.operation) + ' (' + entry.affected + ' affected)') : ['No changes applied.']),

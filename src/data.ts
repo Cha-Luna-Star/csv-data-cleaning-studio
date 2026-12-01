@@ -58,14 +58,33 @@ export function parseCSV(input: string, delimiter: ',' | '\t' = ','): Dataset {
 }
 
 export function profileData({headers,rows}: Dataset) {
-  const missing = headers.map((_, i) => rows.reduce((count,row) => count + Number(!row[i].trim()), 0))
-  const duplicate = rows.length - new Set(rows.map(row => JSON.stringify(row))).size
+  const missing: number[] = []
+  const distinct: number[] = []
+  const oneTime: number[] = []
+  const mixed: boolean[] = []
   const numeric = /^[-+]?(?:\d+(?:\.\d+)?|\.\d+)$/
-  const mixed = headers.map((_, i) => {
-    const values = rows.map(row => row[i].trim()).filter(Boolean)
-    return values.some(value => numeric.test(value)) && values.some(value => !numeric.test(value))
-  })
-  return {missing, duplicate, mixed}
+  for (let i = 0; i < headers.length; i++) {
+    const counts = new Map<string,number>()
+    let empty = 0
+    let numbers = 0
+    let text = 0
+    for (const row of rows) {
+      const value = row[i].trim()
+      if (!value) {
+        empty++
+        continue
+      }
+      counts.set(value,(counts.get(value) ?? 0) + 1)
+      if (numeric.test(value)) numbers++
+      else text++
+    }
+    missing.push(empty)
+    distinct.push(counts.size)
+    oneTime.push(Array.from(counts.values()).filter(count=>count===1).length)
+    mixed.push(numbers > 0 && text > 0)
+  }
+  const duplicate = rows.length - new Set(rows.map(row => JSON.stringify(row))).size
+  return {missing, distinct, oneTime, duplicate, mixed}
 }
 
 export function cleanData(data: Dataset, options: Options) {
