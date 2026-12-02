@@ -16,7 +16,7 @@ const cleaningOptions: {key: keyof Options; label:string; note:string}[] = [
   {key:'deduplicate',label:'Remove duplicate rows',note:'Keep the first copy of each exact match.'},
   {key:'dropEmpty',label:'Remove blank rows',note:'Drop rows where every field is empty.'},
 ]
-const pageSize = 8
+const previewPageSizes = [8,25,50]
 const demoSource = {data:parseCSV(demo),name:'cafe-sales-demo.csv',sample:true}
 
 function save(filename: string, text: string, mime = 'text/csv;charset=utf-8') {
@@ -29,6 +29,7 @@ function save(filename: string, text: string, mime = 'text/csv;charset=utf-8') {
 function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit:Audit[]}) {
   const [view,setView] = useState<'original'|'cleaned'>('cleaned')
   const [page,setPage] = useState(0)
+  const [pageSize,setPageSize] = useState(previewPageSizes[0])
   const [query,setQuery] = useState('')
   const [searchColumns,setSearchColumns] = useState<{original:number;cleaned:number}>({original:-1,cleaned:-1})
   const shown = view === 'cleaned' ? data : original
@@ -63,7 +64,13 @@ function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit
     <tbody>{matchingRows.slice(current*pageSize,(current+1)*pageSize).map(({row,index})=><tr key={index}><th scope="row">{index+1}</th>{row.map((cell,j)=><td key={j}>{cell.trim() ? cell : <span className="missing">Empty</span>}</td>)}</tr>)}
     {!matchingRows.length && <tr><td colSpan={shown.headers.length + 1}>{shown.rows.length ? 'No matching rows.' : 'No data rows.'}</td></tr>}</tbody></table>
     </div>
-    <div className="pagination"><span>{matchingRows.length ? (current*pageSize+1)+'–'+Math.min((current+1)*pageSize,matchingRows.length)+' of '+matchingRows.length : '0 rows'}</span>
+    <div className="pagination">
+      <label className="page-size">Rows per page<select value={pageSize} onChange={event=>{
+        const nextSize=Number(event.target.value)
+        setPage(Math.floor(current*pageSize/nextSize))
+        setPageSize(nextSize)
+      }}>{previewPageSizes.map(size=><option key={size}>{size}</option>)}</select></label>
+      <span>{matchingRows.length ? (current*pageSize+1)+'–'+Math.min((current+1)*pageSize,matchingRows.length)+' of '+matchingRows.length : '0 rows'}</span>
     <div><button aria-label="Previous page" disabled={current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={17}/></button><button aria-label="Next page" disabled={current===last} onClick={()=>setPage(current+1)}><ChevronRight size={17}/></button></div></div>
     <details className="column-profile"><summary>Column profile</summary><ul>{shown.headers.map((header,i)=><li key={i}><span>{header || 'Unnamed ' + (i+1)}</span><span>{profile.missing[i]} empty · {profile.distinct[i]} distinct · {profile.oneTime[i]} appear once{profile.mixed[i] && ' · mixed numeric and text'}</span></li>)}</ul></details>
     <details className="column-profile"><summary>Audit log ({audit.length})</summary>{audit.length ? <ol>{audit.map((entry,i)=><li key={i}><span>{entry.operation}</span><span>{entry.affected} affected</span></li>)}</ol> : <p>No changes applied.</p>}</details>

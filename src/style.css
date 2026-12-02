@@ -121,3 +121,6 @@ footer{border-top:1px solid var(--line);background:white;color:var(--muted);font
 .preview-search span{color:var(--muted);font-size:.875rem;padding-bottom:6px}
 .preview-search .search-column{flex:0 1 180px}
 .preview-search span:empty{position:absolute;padding:0}
+.pagination{flex-wrap:wrap}
+.pagination .page-size{display:inline-flex;align-items:center;gap:6px}
+.pagination .page-size select{width:auto;min-height:34px}

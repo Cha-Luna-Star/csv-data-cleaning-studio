@@ -44,3 +44,4 @@ Open **Cross-tab counts** to compare two categories, such as product and payment
 The column profile and analysis report show **distinct** nonblank values and how many values **appear once**. These checks ignore surrounding spaces and respect capitalization. Use them to spot repeated categories or check whether an identifier is unique.
 To import a file, select **Upload CSV or TSV** or drop a single file onto the upload area. Both methods use the same format and size checks.
 Use **Search rows** to find text across all columns or use **Search in** to choose one column in the selected preview. Search ignores case and preserves row numbers from the selected view. It changes only what the preview displays, so summaries and downloads still use the full working copy.
+Set **Rows per page** to 8, 25, or 50 in the data preview. Changing the page size keeps the first previously displayed result on the new page. It applies to either preview and works with search.
