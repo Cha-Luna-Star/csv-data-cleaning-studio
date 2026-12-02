@@ -30,11 +30,17 @@ function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit
   const [view,setView] = useState<'original'|'cleaned'>('cleaned')
   const [page,setPage] = useState(0)
   const [query,setQuery] = useState('')
+  const [searchColumns,setSearchColumns] = useState<{original:number;cleaned:number}>({original:-1,cleaned:-1})
   const shown = view === 'cleaned' ? data : original
   const search = query.trim().toLowerCase()
-  const matchingRows = useMemo(()=>shown.rows.flatMap((row,index)=>
-    !search || row.some(cell=>cell.toLowerCase().includes(search)) ? [{row,index}] : []
-  ),[shown,search])
+  const selectedColumn = searchColumns[view]
+  const searchColumn = selectedColumn < shown.headers.length ? selectedColumn : -1
+  const matchingRows = useMemo(()=>shown.rows.flatMap((row,index)=>{
+    const matches = !search || (searchColumn === -1
+      ? row.some(cell=>cell.toLowerCase().includes(search))
+      : row[searchColumn].toLowerCase().includes(search))
+    return matches ? [{row,index}] : []
+  }),[shown,search,searchColumn])
   const last = Math.max(0,Math.ceil(matchingRows.length / pageSize)-1)
   const current = Math.min(last,page)
   const profile = useMemo(()=>profileData(shown),[shown])
@@ -45,7 +51,11 @@ function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit
       <button aria-pressed={view === 'cleaned'} onClick={()=>{setView('cleaned');setPage(0)}}>Working copy</button>
     </div></div>
     <div className="preview-search">
-      <label>Search rows<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(0)}} placeholder="Search any column"/></label>
+      <label>Search rows<input type="search" value={query} onChange={event=>{setQuery(event.target.value);setPage(0)}} placeholder={searchColumn === -1 ? 'Search any column' : 'Search selected column'}/></label>
+      <label className="search-column">Search in<select value={searchColumn} onChange={event=>{setSearchColumns({...searchColumns,[view]:Number(event.target.value)});setPage(0)}}>
+        <option value={-1}>All columns</option>
+        {shown.headers.map((header,i)=><option key={i} value={i}>{header || 'Unnamed ' + (i+1)}</option>)}
+      </select></label>
       <span role="status">{search && matchingRows.length + ' of ' + shown.rows.length + ' rows match'}</span>
     </div>
     <div className="table-wrap" tabIndex={0} role="region" aria-label={view === 'original' ? 'Original rows' : 'Working rows'}>
