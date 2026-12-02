@@ -71,6 +71,15 @@ function DataPreview({data,original,audit}: {data:Dataset;original:Dataset;audit
         setPageSize(nextSize)
       }}>{previewPageSizes.map(size=><option key={size}>{size}</option>)}</select></label>
       <span>{matchingRows.length ? (current*pageSize+1)+'–'+Math.min((current+1)*pageSize,matchingRows.length)+' of '+matchingRows.length : '0 rows'}</span>
+    {last > 0 && <form className="page-jump" key={current + ':' + last} onSubmit={event=>{
+      event.preventDefault()
+      const value=Number(new FormData(event.currentTarget).get('page'))
+      if (Number.isInteger(value) && value >= 1 && value <= last+1) setPage(value-1)
+    }}>
+      <label>Page <input name="page" type="number" min={1} max={last+1} step={1} defaultValue={current+1} required/></label>
+      <span>of {last+1}</span>
+      <button type="submit" aria-label="Go to page">Go</button>
+    </form>}
     <div><button aria-label="Previous page" disabled={current===0} onClick={()=>setPage(current-1)}><ChevronLeft size={17}/></button><button aria-label="Next page" disabled={current===last} onClick={()=>setPage(current+1)}><ChevronRight size={17}/></button></div></div>
     <details className="column-profile"><summary>Column profile</summary><ul>{shown.headers.map((header,i)=><li key={i}><span>{header || 'Unnamed ' + (i+1)}</span><span>{profile.missing[i]} empty · {profile.distinct[i]} distinct · {profile.oneTime[i]} appear once{profile.mixed[i] && ' · mixed numeric and text'}</span></li>)}</ul></details>
     <details className="column-profile"><summary>Audit log ({audit.length})</summary>{audit.length ? <ol>{audit.map((entry,i)=><li key={i}><span>{entry.operation}</span><span>{entry.affected} affected</span></li>)}</ol> : <p>No changes applied.</p>}</details>

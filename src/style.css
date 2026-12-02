@@ -124,3 +124,5 @@ footer{border-top:1px solid var(--line);background:white;color:var(--muted);font
 .pagination{flex-wrap:wrap}
 .pagination .page-size{display:inline-flex;align-items:center;gap:6px}
 .pagination .page-size select{width:auto;min-height:34px}
+.page-jump,.page-jump label{display:flex;align-items:center;gap:6px}
+.pagination .page-jump input{width:4.5rem;min-height:34px}
