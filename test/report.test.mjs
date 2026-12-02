@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildGroupedDataset,buildReport} from '../src/report.ts'
+import {buildGroupedDataset,buildProfileDataset,buildReport} from '../src/report.ts'
 import {exportCSV,parseCSV,profileData,summarize} from '../src/data.ts'
 
 test('includes current quality checks, audit entries and all grouped results',()=>{
@@ -25,4 +25,14 @@ test('exports every grouped result as a spreadsheet-safe CSV with blank unavaila
     headers:['Product','Sum of Revenue'],
     rows:[['Coffee, iced','12.5'],["'=Tea",'2'],['Cake','']],
   })
+})
+test('exports the complete column profile and preserves column positions',()=>{
+  const data=parseCSV('Product,Amount,\nCafe,10,\nCafe,mixed,x\nTea,,x')
+  const result=parseCSV(exportCSV(buildProfileDataset(data,profileData(data))))
+  assert.deepEqual(result.headers,['Column position','Column name','Empty cells','Distinct values','Values appearing once','Mixed numeric and text'])
+  assert.deepEqual(result.rows,[
+    ['1','Product','0','2','1','No'],
+    ['2','Amount','1','2','2','Yes'],
+    ['3','','1','1','0','No'],
+  ])
 })

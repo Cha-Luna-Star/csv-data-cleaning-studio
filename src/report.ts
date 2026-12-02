@@ -52,3 +52,16 @@ export function buildGroupedDataset(data:Dataset, summary:Report['summary']):Dat
     rows:summary.groups.map(group=>[group.key, group.value === null ? '' : String(group.value)]),
   }
 }
+export function buildProfileDataset(data:Dataset,profile:Profile):Dataset {
+  return {
+    headers:['Column position','Column name','Empty cells','Distinct values','Values appearing once','Mixed numeric and text'],
+    rows:data.headers.map((name,index)=>[
+      String(index+1),
+      name,
+      String(profile.missing[index]),
+      String(profile.distinct[index]),
+      String(profile.oneTime[index]),
+      profile.mixed[index] ? 'Yes' : 'No',
+    ]),
+  }
+}
