@@ -181,3 +181,10 @@ test('counts distinct and one-time nonblank values after trimming with case pres
   assert.deepEqual(oneTime,[1,1])
   assert.deepEqual(mixed,[false,true])
 })
+test('moves a column while keeping headers and values aligned',()=>{
+  const data=parseCSV('A,B,C\n1,2,3\n4,5,6')
+  const moved=transform(data,{kind:'move',column:0,destination:2})
+  assert.deepEqual(moved.data,{headers:['B','C','A'],rows:[['2','3','1'],['5','6','4']]})
+  assert.deepEqual(transform(moved.data,{kind:'move',column:2,destination:0}).data,data)
+  assert.throws(()=>transform(data,{kind:'move',column:0,destination:3}),/valid column position/)
+})

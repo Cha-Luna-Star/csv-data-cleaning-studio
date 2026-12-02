@@ -143,6 +143,7 @@ export const arithmetic = {
 export type ArithmeticOperator = keyof typeof arithmetic
 
 export type Transform =
+  | {kind:'move'; column:number; destination:number}
   | {kind:'calculate'; column:number; right:number; name:string; operator:ArithmeticOperator}
   | {kind:'replace'; column:number; find:string; replacement:string; match:'cell'|'substring'}
   | {kind:'deduplicateBy'; column:number; keep:'first'|'last'}
@@ -223,6 +224,18 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'move') {
+    const {column,destination} = change
+    if (!Number.isInteger(destination) || destination < 0 || destination >= headers.length) throw Error('Choose a valid column position.')
+    if (column === destination) return {data,audit:{operation:'Move ' + label,affected:0}}
+    const order = headers.map((_,index)=>index)
+    order.splice(column,1)
+    order.splice(destination,0,column)
+    return {
+      data:{headers:order.map(index=>headers[index]),rows:rows.map(row=>order.map(index=>row[index]))},
+      audit:{operation:'Move ' + label + ' to position ' + (destination+1),affected:1},
+    }
   }
   if (change.kind === 'replace') {
     if (!change.find) throw Error('Enter text to find.')
