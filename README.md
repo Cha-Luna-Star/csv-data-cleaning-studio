@@ -49,3 +49,4 @@ When the preview has more than one page, enter a page number and select **Go** t
 Open **Column profile** and select **Export column profile CSV** to save quality metrics for each column in the selected Original or Working copy preview. Preview searches do not change the exported profile, and the Spreadsheet-safe setting applies.
 Open **Audit log** and select **Export audit log CSV** to save the steps applied to the current working copy and their affected counts. Undo removes the reverted step from the export, and redo restores it.
 Use **Move column** to place a field at a new position in the working copy. Its values move with its header, and the exported CSV follows the new order.
+Use **Duplicate column** to keep an exact copy before editing a field. Enter a new column name and the studio appends the copy, including blanks and surrounding spaces.

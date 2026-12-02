@@ -143,6 +143,7 @@ export const arithmetic = {
 export type ArithmeticOperator = keyof typeof arithmetic
 
 export type Transform =
+  | {kind:'duplicate'; column:number; name:string}
   | {kind:'move'; column:number; destination:number}
   | {kind:'calculate'; column:number; right:number; name:string; operator:ArithmeticOperator}
   | {kind:'replace'; column:number; find:string; replacement:string; match:'cell'|'substring'}
@@ -182,7 +183,7 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
   const {headers,rows} = data
   const label = headers[change.column]
   if (label === undefined) throw Error('Select a column.')
-  if (change.kind === 'rename' || change.kind === 'multiply' || change.kind === 'calculate') {
+  if (change.kind === 'rename' || change.kind === 'multiply' || change.kind === 'calculate' || change.kind === 'duplicate') {
     if (!change.name.trim()) throw Error('Enter a column name.')
     if (headers.some((header,i) => header === change.name.trim() && (change.kind !== 'rename' || i !== change.column))) throw Error('This column name already exists.')
   }
@@ -224,6 +225,14 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
     })
     const operation = change.kind === 'fill' ? 'Fill blanks in ' : 'Convert to ' + change.casing + 'case in '
     return {data:{headers,rows:next},audit:{operation:operation + label,affected}}
+  }
+  if (change.kind === 'duplicate') {
+    if (headers.length >= maxColumns) throw Error('Duplicating would exceed the 100-column limit.')
+    const name = change.name.trim()
+    return {
+      data:{headers:[...headers,name],rows:rows.map(row=>[...row,row[change.column]])},
+      audit:{operation:'Copy ' + label + ' to ' + name,affected:1},
+    }
   }
   if (change.kind === 'move') {
     const {column,destination} = change

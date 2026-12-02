@@ -122,12 +122,12 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
   const [rightName,setRightName]=useState('')
   const [operator,setOperator]=useState<ArithmeticOperator>('multiply')
   const needsTwoColumns = kind === 'calculate' || kind === 'combine'
-  const needsName = kind === 'rename' || needsTwoColumns
+  const needsName = kind === 'rename' || kind === 'duplicate' || needsTwoColumns
   return <form className="transform-form" onSubmit={event=>{
     event.preventDefault()
     const selected = Math.min(column,data.headers.length-1)
     if (kind === 'calculate') onApply({kind,column:selected,right:Math.min(right,data.headers.length-1),name,operator})
-    else if (kind === 'rename') onApply({kind,column:selected,name})
+    else if (kind === 'rename' || kind === 'duplicate') onApply({kind,column:selected,name})
     else if (kind === 'move') onApply({kind,column:selected,destination:Math.min(destination,data.headers.length-1)})
     else if (kind === 'replace') onApply({kind,column:selected,find:findText,replacement:replaceText,match:matchMode})
     else if (kind === 'deduplicateBy') onApply({kind,column:selected,keep:keepDuplicate})
@@ -139,7 +139,7 @@ function TransformForm({data,onApply}: {data:Dataset;onApply:(change:Transform)=
     else if (kind === 'case') onApply({kind,column:selected,casing})
     else onApply({kind,column:selected})
   }}>
-    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Exclude<Transform['kind'],'multiply'>)}><option value="rename">Rename column</option><option value="remove">Remove column</option><option value="move" disabled={data.headers.length < 2}>Move column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="deduplicateBy">Deduplicate by column</option><option value="split">Split column</option><option value="combine" disabled={data.headers.length < 2}>Combine columns</option><option value="calculate">Calculate with two columns</option><option value="fill">Fill blank cells</option><option value="replace">Find and replace</option><option value="case">Standardize text case</option></select></label>
+    <label>Operation<select value={kind} onChange={event=>setKind(event.target.value as Exclude<Transform['kind'],'multiply'>)}><option value="rename">Rename column</option><option value="duplicate">Duplicate column</option><option value="remove">Remove column</option><option value="move" disabled={data.headers.length < 2}>Move column</option><option value="number">Normalize numbers</option><option value="date">Normalize dates</option><option value="sort">Sort rows</option><option value="deduplicateBy">Deduplicate by column</option><option value="split">Split column</option><option value="combine" disabled={data.headers.length < 2}>Combine columns</option><option value="calculate">Calculate with two columns</option><option value="fill">Fill blank cells</option><option value="replace">Find and replace</option><option value="case">Standardize text case</option></select></label>
     <ColumnPicker label={needsTwoColumns ? 'First column' : 'Column'} data={data} value={column} onChange={setColumn}/>
     {needsTwoColumns && <ColumnPicker label="Second column" data={data} value={right} onChange={setRight}/>}
     {needsName && <label>New column name<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder={kind === 'calculate' ? 'revenue' : 'Column name'}/></label>}
