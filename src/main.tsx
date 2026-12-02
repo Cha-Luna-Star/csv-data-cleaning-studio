@@ -6,7 +6,7 @@ import type {ArithmeticOperator,Audit,Dataset,DateFormat,Options,RowFilter as Fi
 import GroupSummary from './GroupSummary'
 import CrossTab from './CrossTab'
 import RowFilter from './RowFilter'
-import { buildProfileDataset } from './report'
+import { buildAuditDataset, buildProfileDataset } from './report'
 import { recordChange, redoChange, startHistory, undoChange } from './history'
 import './style.css'
 
@@ -87,7 +87,13 @@ function DataPreview({data,original,audit,spreadsheet,onDownload}: {data:Dataset
       <ul>{shown.headers.map((header,i)=><li key={i}><span>{header || 'Unnamed ' + (i+1)}</span><span>{profile.missing[i]} empty · {profile.distinct[i]} distinct · {profile.oneTime[i]} appear once{profile.mixed[i] && ' · mixed numeric and text'}</span></li>)}</ul>
       <button className="button outline profile-download" onClick={()=>onDownload('-'+(view === 'original' ? 'original' : 'working')+'-profile.csv',exportCSV(buildProfileDataset(shown,profile),spreadsheet))}><Download size={16}/> Export column profile CSV</button>
     </details>
-    <details className="column-profile"><summary>Audit log ({audit.length})</summary>{audit.length ? <ol>{audit.map((entry,i)=><li key={i}><span>{entry.operation}</span><span>{entry.affected} affected</span></li>)}</ol> : <p>No changes applied.</p>}</details>
+    <details className="column-profile">
+      <summary>Audit log ({audit.length})</summary>
+      {audit.length ? <>
+        <ol>{audit.map((entry,i)=><li key={i}><span>{entry.operation}</span><span>{entry.affected} affected</span></li>)}</ol>
+        <button className="button outline profile-download" onClick={()=>onDownload('-audit.csv',exportCSV(buildAuditDataset(audit),spreadsheet))}><Download size={16}/> Export audit log CSV</button>
+      </> : <p>No changes applied.</p>}
+    </details>
   </section>
 }
 

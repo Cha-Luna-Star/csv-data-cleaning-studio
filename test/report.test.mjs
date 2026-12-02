@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildGroupedDataset,buildProfileDataset,buildReport} from '../src/report.ts'
+import {buildAuditDataset,buildGroupedDataset,buildProfileDataset,buildReport} from '../src/report.ts'
 import {exportCSV,parseCSV,profileData,summarize} from '../src/data.ts'
 
 test('includes current quality checks, audit entries and all grouped results',()=>{
@@ -35,4 +35,12 @@ test('exports the complete column profile and preserves column positions',()=>{
     ['2','Amount','1','2','2','Yes'],
     ['3','','1','1','0','No'],
   ])
+})
+test('exports audit steps in order and includes steps with zero changes',()=>{
+  const log=[{operation:'Trim whitespace',affected:0},{operation:'Keep rows where Size equals Large, iced',affected:2}]
+  const result=parseCSV(exportCSV(buildAuditDataset(log)))
+  assert.deepEqual(result,{
+    headers:['Step','Operation','Affected'],
+    rows:[['1','Trim whitespace','0'],['2','Keep rows where Size equals Large, iced','2']],
+  })
 })

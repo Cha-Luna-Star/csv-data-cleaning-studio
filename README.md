@@ -47,3 +47,4 @@ Use **Search rows** to find text across all columns or use **Search in** to choo
 Set **Rows per page** to 8, 25, or 50 in the data preview. Changing the page size keeps the first previously displayed result on the new page. It applies to either preview and works with search.
 When the preview has more than one page, enter a page number and select **Go** to jump directly to it. The page count follows the current search and rows-per-page setting.
 Open **Column profile** and select **Export column profile CSV** to save quality metrics for each column in the selected Original or Working copy preview. Preview searches do not change the exported profile, and the Spreadsheet-safe setting applies.
+Open **Audit log** and select **Export audit log CSV** to save the steps applied to the current working copy and their affected counts. Undo removes the reverted step from the export, and redo restores it.

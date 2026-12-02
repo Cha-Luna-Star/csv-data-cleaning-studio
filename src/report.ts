@@ -65,3 +65,9 @@ export function buildProfileDataset(data:Dataset,profile:Profile):Dataset {
     ]),
   }
 }
+export function buildAuditDataset(audit:Audit[]):Dataset {
+  return {
+    headers:['Step','Operation','Affected'],
+    rows:audit.map((entry,index)=>[String(index+1),entry.operation,String(entry.affected)]),
+  }
+}
