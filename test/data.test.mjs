@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parseCSV,profileData,cleanData,transform,exportCSV,demo,summarize,filterRows,crossTab,crossTabDataset} from '../src/data.ts'
+import {parseCSV,profileData,cleanData,transform,exportCSV,exportTSV,demo,summarize,filterRows,crossTab,crossTabDataset} from '../src/data.ts'
 
 test('parses BOM, escaped quotes, CRLF, and embedded newlines', () => {
   const data = parseCSV('\uFEFFName,Notes\r\nLatte,"a ""quote"",\nb"\r\n')
@@ -187,4 +187,9 @@ test('moves a column while keeping headers and values aligned',()=>{
   assert.deepEqual(moved.data,{headers:['B','C','A'],rows:[['2','3','1'],['5','6','4']]})
   assert.deepEqual(transform(moved.data,{kind:'move',column:2,destination:0}).data,data)
   assert.throws(()=>transform(data,{kind:'move',column:0,destination:3}),/valid column position/)
+})
+test('exports tab-delimited data with quoted tabs and spreadsheet protection',()=>{
+  const data={headers:['Product','Notes'],rows:[['Iced, large','with\tmilk'],['Tea','=example']]}
+  assert.deepEqual(parseCSV(exportTSV(data,false),'\t'),data)
+  assert.deepEqual(parseCSV(exportTSV(data),'\t').rows,[['Iced, large','with\tmilk'],['Tea',"'=example"]])
 })

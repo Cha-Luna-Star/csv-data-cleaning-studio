@@ -1,7 +1,7 @@
 import { StrictMode, useMemo, useRef, useState } from 'react'
 import {createRoot} from 'react-dom/client'
 import {Table2, Upload, ShieldCheck, FileSpreadsheet, Download, WandSparkles, SlidersHorizontal, ListChecks, RotateCcw, Undo2, Redo2, ListFilter, FlaskConical, ChevronLeft, ChevronRight} from 'lucide-react'
-import {arithmetic,cleanData,dateFormats,demo,exportCSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
+import {arithmetic,cleanData,dateFormats,demo,exportCSV,exportTSV,filterRows,maxBytes,parseCSV,profileData,transform} from './data'
 import type {ArithmeticOperator,Audit,Dataset,DateFormat,Options,RowFilter as FilterRule,Transform} from './data'
 import GroupSummary from './GroupSummary'
 import CrossTab from './CrossTab'
@@ -192,6 +192,7 @@ function App() {
   const {data:working,audit}=history.current
   const [options,setOptions]=useState(initialOptions)
   const [spreadsheet,setSpreadsheet]=useState(true)
+  const [exportFormat,setExportFormat]=useState<'csv'|'tsv'>('csv')
   const [error,setError]=useState('')
   const [status,setStatus]=useState('')
   const [loading,setLoading]=useState(false)
@@ -297,7 +298,12 @@ function App() {
       <section className="wrap workspace" id="workspace" tabIndex={-1} aria-labelledby="workspace-title">
         <div className="workspace-heading"><div className="file-heading"><span className="feature-icon"><FileSpreadsheet size={21}/></span><div><h2 id="workspace-title">{source.name}</h2><p>{source.sample ? 'Synthetic café sales dataset' : (/\.tsv$/i.test(source.name) ? 'Local TSV file' : 'Local CSV file')}{loading && ' · Reading file…'}</p></div></div>
         <div className="export-actions"><label className="export-toggle"><input type="checkbox" checked={spreadsheet} onChange={event=>setSpreadsheet(event.target.checked)}/> Spreadsheet-safe</label>
-        <button className="button primary" onClick={()=>save(source.name.replace(/\.(csv|tsv)$/i,'')+'-cleaned.csv',exportCSV(working,spreadsheet))}><Download size={17}/> Export CSV</button></div></div>
+        <label className="export-format">Format<select value={exportFormat} onChange={event=>setExportFormat(event.target.value === 'tsv' ? 'tsv' : 'csv')}><option value="csv">CSV</option><option value="tsv">TSV</option></select></label>
+        <button className="button primary" onClick={()=>{
+          const isTSV = exportFormat === 'tsv'
+          const contents = isTSV ? exportTSV(working,spreadsheet) : exportCSV(working,spreadsheet)
+          downloadAnalysis('-cleaned.'+exportFormat,contents,isTSV ? 'text/tab-separated-values;charset=utf-8' : undefined)
+        }}><Download size={17}/> Export {exportFormat.toUpperCase()}</button></div></div>
         <div className="feedback"><p role="alert">{error}</p><p role="status">{status}</p></div>
         <dl className="metrics" aria-label="Working copy compared with the original">{metrics.map(([label,value,original])=>{
           const difference = value - original

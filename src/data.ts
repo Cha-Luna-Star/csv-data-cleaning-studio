@@ -353,11 +353,19 @@ export function transform(data: Dataset, change: Transform): {data:Dataset; audi
   return {data:{headers,rows:next},audit:{operation:'Normalize numbers in ' + label,affected}}
 }
 
-export function exportCSV({headers,rows}: Dataset, safeForSpreadsheet = true) {
+export function exportCSV(data:Dataset,safeForSpreadsheet = true) {
+  return exportDelimited(data,',',safeForSpreadsheet)
+}
+
+export function exportTSV(data:Dataset,safeForSpreadsheet = true) {
+  return exportDelimited(data,'\t',safeForSpreadsheet)
+}
+
+function exportDelimited({headers,rows}:Dataset,delimiter:','|'\t',safeForSpreadsheet:boolean) {
   return [headers,...rows].map(row => row.map(cell => {
     const guarded = safeForSpreadsheet && (/^[\t\r\n]/.test(cell) || (/^\s*[=+\-@＝＋－＠]/u.test(cell) && readNumber(cell) === null)) ? "'" + cell : cell
     return '"' + guarded.replaceAll('"','""') + '"'
-  }).join(',')).join('\r\n')
+  }).join(delimiter)).join('\r\n')
 }
 
 export const demo = ` Sale Date , Product ,Category, Units Sold , Unit Price ,Payment
